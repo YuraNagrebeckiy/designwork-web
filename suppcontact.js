@@ -2,6 +2,9 @@
 (function(){
 if(typeof document==='undefined'||!window.DIO)return;
 const D=window.DIO;
+const st=document.createElement('style');
+st.textContent='.s2-co{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}.sc-ct{font-weight:400;font-size:13px;color:var(--muted);white-space:nowrap}.sc-ct a{color:inherit}';
+document.head.appendChild(st);
 const CRE=/(?:^|\s)Контакт:\s*([^\n]*?)\s*$/;
 let quiet=0;
 function parse(s){
@@ -65,21 +68,24 @@ function show(){
   if(!n||n.nodeType!==3)return;
   const m=n.textContent.match(CRE);
   if(!m)return;
+  const of=p.closest('.s2-offer'),win=p.closest('.s2-win');
+  const host=of?of.querySelector('.s2-co'):(win?win.querySelector('.s2-wh'):null);
+  if(!host)return;
   const c=parse(m[1]);
   n.textContent=n.textContent.slice(0,m.index);
-  const q=document.createElement('p');
-  q.dataset.sc='1';
-  const lab=document.createElement('i');
-  lab.textContent='Контакт: ';
-  q.appendChild(lab);
-  q.appendChild(document.createTextNode(c.name?c.name+(c.phone?' · ':''):''));
-  if(c.phone){
-   const a=document.createElement('a');
-   a.href='tel:'+c.phone.replace(/[^\d+]/g,'');
-   a.textContent=c.phone;
-   q.appendChild(a);
+  if(!host.querySelector('.sc-ct')){
+   const sp=document.createElement('span');
+   sp.className='sc-ct';
+   if(c.name)sp.appendChild(document.createTextNode(c.name+(c.phone?' · ':'')));
+   if(c.phone){
+    const a=document.createElement('a');
+    a.href='tel:'+c.phone.replace(/[^\d+]/g,'');
+    a.textContent=c.phone;
+    sp.appendChild(a);
+   }
+   if(of)host.appendChild(sp);
+   else{const nb=host.querySelector('b');if(nb)nb.after(sp);else host.appendChild(sp);}
   }
-  p.after(q);
   if(!n.textContent.trim())p.remove();
  });
 }
