@@ -38,7 +38,7 @@ transport=async function(req){
 };
 const dlg=()=>document.getElementById('dialog');
 const esc2=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-/* Плашка всегда с фактом: сначала ищем место рядом, если его нет — показываем сверху поверх экрана. */
+/* Плашка всегда с фактом. На ПК она стоит сбоку от кнопок «Мои задачи / Объекты / Аналитика» (справа, а если не хватает места — слева), и никогда не перекрывает их. Если бокового места нет, плашка опускается под шапку. */
 function place(el){
  el.dataset.c='';el.style.top='';el.style.left='';el.style.right='';el.style.margin='';el.style.width='';
  const d=dlg();
@@ -50,14 +50,15 @@ function place(el){
  }
  if(innerWidth<900)return;
  const br=document.querySelector('header .brand'),nv=document.getElementById('nav'),tl=document.querySelector('header .tools'),hd=document.querySelector('header');
- if(!br)return;
- const b=br.getBoundingClientRect();
- let x=b.right;
- if(nv){const r=nv.getBoundingClientRect();if(r.width>0&&r.height>0&&r.top<b.bottom)x=Math.max(x,r.right);}
- const lim=tl?tl.getBoundingClientRect().left:innerWidth,w=Math.min(400,lim-x-32);
- if(w<260)return;
- el.style.left=(x+16)+'px';el.style.right='auto';el.style.margin='0';el.style.width=w+'px';
- if(hd&&el.offsetHeight>hd.getBoundingClientRect().bottom-10){el.style.left='';el.style.right='';el.style.margin='';el.style.width='';}
+ if(!br||!hd)return;
+ const b=br.getBoundingClientRect(),hb=hd.getBoundingClientRect().bottom;
+ const nr=nv?nv.getBoundingClientRect():null,hasNav=!!(nr&&nr.width>0&&nr.height>0);
+ const lim=tl?tl.getBoundingClientRect().left:innerWidth;
+ const right=hasNav?{x:nr.right+16,w:lim-nr.right-32}:{x:b.right+16,w:lim-b.right-32};
+ const left=hasNav?{x:b.right+16,w:nr.left-b.right-32}:null;
+ const s=right.w>=240?right:(left&&left.w>=240?left:null);
+ if(s){el.style.left=s.x+'px';el.style.right='auto';el.style.margin='0';el.style.width=Math.min(400,s.w)+'px';return;}
+ el.style.left='auto';el.style.right='16px';el.style.margin='0';el.style.top=(hb+8)+'px';
 }
 function sync(el,on){
  if(!POP)return;

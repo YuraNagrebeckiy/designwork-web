@@ -1,10 +1,24 @@
 'use strict';
-/* Патч «Комплектации»: докупки как строки основной таблицы, подитоги этапов, PDF по этапам, оплата сметы частями, партнёрское вознаграждение получено, контакт представителя компании.
+/* Патч «Комплектации»: докупки как строки основной таблицы, подитоги этапов, PDF по этапам, оплата сметы частями, партнёрское вознаграждение получено, контакт представителя компании, без перерисовки при неизменённых данных.
    Берёт supply2.js, заменяет нужные функции и запускает. Если структура файла изменилась, запускается исходный supply2.js без изменений. */
 (function(){
 var src='';
 try{var x=new XMLHttpRequest();x.open('GET','supply2.js?v='+Math.floor(Date.now()/300000),false);x.send();if(x.status===200)src=x.responseText;}catch(e){}
 if(!src)return;
+var DRAW=String.raw`function draw(){
+ const b=S.box;
+ if(!b||!document.body.contains(b))return;
+ const a=document.activeElement;
+ if(a&&b.contains(a)&&a.classList&&(a.classList.contains('s2_in')||a.classList.contains('s2_note')||a.id==='s2_new'))return;
+ const h=html();
+ if(b.__h===h&&b.querySelector('.s2'))return;
+ const y=window.scrollY,nv=b.querySelector('#s2_new'),tv=nv?nv.value:'';
+ b.innerHTML=h;b.__h=h;
+ if(tv){const n2=b.querySelector('#s2_new');if(n2)n2.value=tv;}
+ autosize();
+ if(Math.abs(window.scrollY-y)>2)window.scrollTo(window.scrollX,y);
+}
+`;
 var OH=String.raw`function ctParse(s){
  const t=String(s||''),pm=t.match(/(\+?\d[\d\s()\-]{5,})\s*$/);
  const p=pm?pm[1].trim():'';
@@ -267,6 +281,7 @@ var steps=[
  function(s){return cut(s,'function offerForm(item,offer){','function addonForm(',OF);},
  function(s){return cut(s,'function addRow(o){','function archive(',A);},
  function(s){return cut(s,'function html(){','function autosize(',B);},
+ function(s){return cut(s,'function draw(){','window.renderSupply=function(box,pid){',DRAW);},
  function(s){return cut(s,'function printPdf(){',"document.addEventListener('click',",C);},
  function(s){return swap(s,"if(el.classList.contains('s2_in')){",CH);},
  function(s){return swap(s,"a.classList.contains('s2_in')||","a.classList.contains('s2_in')||a.classList.contains('s2_ao')||");}
