@@ -1,5 +1,6 @@
 'use strict';
-/* Дополнение к smrsec.js: в форме «Строительно-монтажные работы» можно сразу задать этапы раздела (аванс, промежуточные платежи, расчёт и приёмка) со сроками и суммами. Все этапы создаются в Ганте одной цепочкой, суммы выплат записываются сразу. */
+/* Дополнение к smrsec.js: в форме «Строительно-монтажные работы» можно сразу задать этапы раздела (аванс, промежуточные платежи, расчёт и приёмка) со сроками и суммами. Все этапы создаются в Ганте одной цепочкой, суммы выплат записываются сразу.
+   Исправления: каждый созданный этап явно помечается как «Стройка» (иначе он попадает в «Проектирование»), данные шапки запоминаются до начала создания и восстанавливаются перед сохранением, сроки нового раздела берутся из сроков этапов. */
 (function(){
 if(typeof showForm==='undefined'||typeof call==='undefined'||!window.DIO)return;
 const D=window.DIO,E=esc,oF=D.fcall,oShow=showForm;
@@ -12,7 +13,7 @@ const money=v=>Number(v).toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽
 const addDays=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
 let PEND=null;
 const tpl=nm=>`<div class='fzr'><div class='fzr-l'></div><div class='fzr-h'><input class='fzr-n' maxlength='200' value='${E(nm)}'><button type='button' class='fzr-x' data-fzr='del' title='Убрать этап'>✕</button></div><div class='formgrid'><label>Начало<input type='date' class='fzr-a'></label><label>Окончание<input type='date' class='fzr-b'></label></div><label>Сумма выплаты, ₽<input class='fzr-s' inputmode='decimal'></label></div>`;
-const BLOCK=`<h3>Этапы и выплаты</h3><label class='check'><input type='checkbox' id='fz_rcr' checked><span>Сразу создать этапы раздела в Ганте</span></label><div id='fz_rbox'><div id='fz_rows'>${tpl('Аванс')}${tpl('Промежуточный платёж')}${tpl('Расчёт и приёмка')}</div><div class='fzr-bt'><button type='button' id='fz_radd'>+ Промежуточный этап</button><button type='button' id='fz_rsp'>Распределить сроки поровну</button></div><p class='notice'>Первый этап — аванс, последний — расчёт и приёмка: его сумма считается сама (договор минус остальные выплаты). Этапы идут в Ганте цепочкой друг за другом. Всё можно изменить позже в Ганте и кнопкой «+ Этап» в шапке раздела.</p></div>`;
+const BLOCK=`<h3>Этапы и выплаты</h3><label class='check'><input type='checkbox' id='fz_rcr' checked><span>Сразу создать этапы раздела в Ганте</span></label><div id='fz_rbox'><div id='fz_rows'>${tpl('Аванс')}${tpl('Промежуточный платёж')}${tpl('Расчёт и приёмка')}</div><div class='fzr-bt'><button type='button' id='fz_radd'>+ Промежуточный этап</button><button type='button' id='fz_rsp'>Распределить сроки поровну</button></div><p class='notice'>Первый этап — аванс, последний — расчёт и приёмка: его сумма считается сама (договор минус остальные выплаты). Этапы идут в Ганте цепочкой друг за другом. Сроки раздела вычисляются по этапам. Всё можно изменить позже в Ганте и кнопкой «+ Этап» в шапке раздела.</p></div>`;
 function readRows(){
  const c=$('fz_rcr');
  if(!c||!c.checked)return [];
@@ -68,6 +69,7 @@ function setup(){
  $('fz_sec').addEventListener('change',()=>setTimeout(spread,0));
  $('fz_q').addEventListener('keydown',e=>{if(e.key==='Enter')setTimeout(spread,0);});
  $('fz_rcr').addEventListener('change',()=>{$('fz_rbox').style.display=$('fz_rcr').checked?'':'none';});
+ if($('fz_s1').value&&$('fz_s1').value===$('fz_s2').value)$('fz_s2').value=addDays($('fz_s1').value,29);
  relabel();spread();
 }
 async function submit(fn,self,args){
@@ -77,13 +79,14 @@ async function submit(fn,self,args){
  rows.forEach(r=>{if(!r.a||!r.b||r.b<r.a)throw Error('Проверьте сроки этапа «'+r.n+'»');});
  const name=$('fz_name').value.trim();
  if(!name)throw Error('Укажите название раздела');
+ const hv={};
+ ['fz_co','fz_rep','fz_ph','fz_sum','fz_d1'].forEach(id=>{const e=$(id);hv[id]=e?e.value:'';});
  const base=num(norm($('fz_sum').value)),planned=rows.filter(r=>!r.last).reduce((s,r)=>s+num(r.s),0);
  if(base&&planned>base&&!confirm('Сумма выплат ('+money(planned)+') больше суммы договора ('+money(base)+'). Продолжить?'))return;
  const sel=$('fz_sec'),v=sel.value,pid=projectId;
  let sid=v.indexOf('t:')===0?v.slice(2):'';
  if(!sid){
-  const s1=$('fz_s1').value,s2=$('fz_s2').value;
-  if(!s1||!s2||s2<s1)throw Error('Проверьте сроки работ');
+  const s1=rows.map(r=>r.a).reduce((a,b)=>b<a?b:a),s2=rows.map(r=>r.b).reduce((a,b)=>b>a?b:a);
   sid=await call('taskCreate',{projectId:pid,parentId:'',section:'build',title:name,start:s1,end:s2,assigneeId:'',deps:[],lag:0,kind:'stage',calendarEnabled:false});
   await call('sectionSet',{id:sid,section:'build'});
   await reload();
@@ -98,7 +101,16 @@ async function submit(fn,self,args){
   made.push({t:id,s:r.s,last:r.last});
   prev=id;
  }
+ for(const m of made){try{await call('sectionSet',{id:m.t,section:'build'});}catch(e){}}
  await reload();
+ const sm=state.sections||{},miss=made.filter(m=>sm[m.t]!=='build');
+ for(const m of miss){try{await call('sectionSet',{id:m.t,section:'build'});}catch(e){}}
+ if(miss.length){try{await reload();}catch(e){}}
+ Object.keys(hv).forEach(id=>{const e=$(id);if(e&&e.value!==hv[id])e.value=hv[id];});
+ const nm=$('fz_name');
+ if(nm&&nm.value!==name)nm.value=name;
+ const sl=$('fz_sec');
+ if(sl&&sl.value!=='t:'+sid){if(![...sl.options].some(o=>o.value==='t:'+sid)){const o2=document.createElement('option');o2.value='t:'+sid;o2.textContent=name;sl.appendChild(o2);}sl.value='t:'+sid;}
  PEND={pays:made.filter(m=>m.s&&!m.last)};
  return fn.apply(self,args);
 }
