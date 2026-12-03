@@ -1,7 +1,7 @@
 'use strict';
-/* Строительно-монтажные работы: раздел = этап Ганта + шапка подрядчика (сворачивается) + выплаты по этапам раздела.
-   Данные в таблицах комплектации под служебными именами: @дог:<раздел> (подрядчик), @H (шапка), @Q (выплата по задаче), @F (файлы сметы). Сервер не меняется.
-   Заменяет smrfin.js, smrfiles.js и smrgantt.js (старые данные шапок и файлов читаются). */
+/* Строительно-монтажные работы: раздел = этап Ганта (или цепочка связанных этапов) + шапка подрядчика (сворачивается) + выплаты по этапам раздела.
+   Этапы, связанные зависимостями (в любую сторону), относятся к одному разделу; несвязанные этапы разделены своими плашками.
+   Данные в таблицах комплектации под служебными именами: @дог:<раздел> (подрядчик), @H (шапка), @Q (выплата по задаче), @F (файлы сметы). Сервер не меняется. */
 (function(){
 if(typeof document==='undefined'||typeof render==='undefined'||typeof showForm==='undefined'||typeof state==='undefined'||!window.DIO)return;
 const D=window.DIO,E=esc;
@@ -24,7 +24,7 @@ st.textContent=`.fz{margin:0 0 12px;border:1px solid var(--line);border-radius:1
 .fz-sum{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px;font-size:13px;color:var(--muted)}.fz-sum b{color:var(--ink);font-size:15px}
 .fz-loose{margin-top:8px;font-size:13px}.fz-loose button{min-height:30px;padding:2px 10px;margin:2px 6px 2px 0}
 .fzg{position:sticky;left:0;box-sizing:border-box;margin:6px 0 4px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;background:var(--panel);z-index:3}
-.fzg-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 12px;cursor:pointer}.fzg-h b{font-size:15px}
+.fzg-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 12px;cursor:pointer}.fzg-h b{font-size:15px}.fzg-h small{color:var(--muted)}
 .fzg-arr{display:inline-block;width:14px;color:var(--accent);transition:transform .15s}.fzg.c .fzg-arr{transform:rotate(-90deg)}
 .fzg-a{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}.fzg-a button{min-height:30px;padding:2px 10px}
 .fzg.c .fzg-a,.fzg.c .fzg-b{display:none}
@@ -45,6 +45,7 @@ const norm=v=>{const t=String(v||'').split(' ').join('').split(',').join('.');re
 const money=v=>{if(v===''||v===null||v===undefined)return '—';const n=Number(v);return isFinite(n)?n.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽':'—';};
 const ruD=d=>d?String(d).slice(8,10)+'.'+String(d).slice(5,7)+'.'+String(d).slice(0,4):'';
 const r2=n=>Math.round(n*100)/100;
+const nextDay=d=>new Date(Date.parse(d+'T00:00:00Z')+864e5).toISOString().slice(0,10);
 const clean=s=>String(s||'').replace(/^[0-9. )]+/,'').trim();
 const nz=s=>String(s||'').toLowerCase().split('ё').join('е').split(String.fromCharCode(160)).join(' ');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -116,11 +117,25 @@ function model(){
   os.filter(o=>o.title==='@Q').forEach(o=>{const j=jn(o);if(j.t)c.q.set(j.t,{o:o,x:!!j.x,paid:!!j.pd,paidAt:j.pa||'',amount:o.amount});});
   if(c.task&&taskById(c.task))cmap.set(c.task,c);else loose.push(c);
  });
- const secs=buildStages().map(stg=>{
-  const c=cmap.get(stg.id)||null;
-  const kids=(state.tasks||[]).filter(t=>t.parentId===stg.id).sort(byStart);
+ const all=(state.tasks||[]).filter(t=>t.projectId===pidNow()),by=new Map(all.map(t=>[t.id,t]));
+ const stagesL=buildStages(),par=new Map(stagesL.map(t=>[t.id,t.id]));
+ const find=x=>{while(par.get(x)!==x)x=par.get(x);return x;};
+ const top=id=>{let t=by.get(id),n=0;while(t&&t.parentId&&n<12){t=by.get(t.parentId);n++;}return t?t.id:null;};
+ all.forEach(t=>{
+  const a=top(t.id);
+  if(!a||!par.has(a))return;
+  arr(t.deps).forEach(d=>{const b=top(d);if(!b||!par.has(b))return;const ra=find(a),rb=find(b);if(ra!==rb)par.set(ra,rb);});
+ });
+ const groups=new Map();
+ stagesL.forEach(t=>{const r=find(t.id);if(!groups.has(r))groups.set(r,[]);groups.get(r).push(t);});
+ const secs=[...groups.values()].sort((a,b)=>byStart(a[0],b[0])).map(g=>{
+  const stg=g[0],ids=g.map(x=>x.id);
+  let c=null;
+  ids.some(i=>{c=cmap.get(i)||null;return !!c;});
+  const kids=all.filter(t=>t.parentId===stg.id).sort(byStart);
   const base=c?num(c.sum):0;
-  const rows=(kids.length?kids:[stg]).map(t=>{
+  const src=g.length>1?g:(kids.length?kids:[stg]);
+  const rows=src.map(t=>{
    const q=c?(c.q.get(t.id)||null):null;
    return {t:t,q:q,x:!!(q&&q.x),paid:!!(q&&q.paid),paidAt:q?q.paidAt:'',done:t.status==='Готово',role:'',amount:null};
   });
@@ -135,7 +150,8 @@ function model(){
   });
   const extra=rows.filter(r=>r.x).reduce((s,r)=>s+(r.amount||0),0);
   const total=base+extra,paid=rows.filter(r=>r.paid).reduce((s,r)=>s+(r.amount||0),0);
-  return {st:stg,c:c,rows:rows,base:base,extra:extra,total:total,paid:paid,left:r2(total-paid)};
+  const start=g.reduce((m,t)=>String(t.start)<m?String(t.start):m,String(g[0].start)),end=g.reduce((m,t)=>String(t.end)>m?String(t.end):m,String(g[0].end));
+  return {st:stg,ids:ids,multi:g.length>1,start:start,end:end,c:c,rows:rows,base:base,extra:extra,total:total,paid:paid,left:r2(total-paid)};
  });
  return {secs:secs,loose:loose,acc:acc,cfgT:cfgT,byType:byType};
 }
@@ -152,7 +168,7 @@ function bandHtml(sec,ed,sums,fok){
  if(c&&c.rep)parts.push('Представитель: '+E(c.rep));
  if(c&&c.phone)parts.push('<a href="tel:'+E(c.phone.split('').filter(ch=>'+0123456789'.indexOf(ch)>=0).join(''))+'">'+E(c.phone)+'</a>');
  if(c&&c.signed)parts.push('Заключён '+ruD(c.signed));
- parts.push('Сроки '+ruD(st.start)+' – '+ruD(st.end));
+ parts.push('Сроки '+ruD(sec.start)+' – '+ruD(sec.end));
  const empty=!c||(!c.company&&!c.rep&&!c.phone&&!c.sum&&!c.signed);
  let a='';
  if(ed)a+=`<button type='button' data-fzs='hdr' data-sid='${sid}'>✎ Данные</button><button type='button' data-fzs='add' data-sid='${sid}'>+ Этап</button>`;
@@ -162,7 +178,7 @@ function bandHtml(sec,ed,sums,fok){
  }
  let b=`<div class='fzg-m'>${empty?'Данные подрядчика не заполнены. '+(ed?'Нажмите «✎ Данные», чтобы дописать. ':''):''}${parts.join(' · ')}</div>`;
  if(sums&&c&&sec.total>0)b+=`<div class='fzg-s'><span>Договор <b>${money(sec.base)}</b></span>${sec.extra?`<span>Доп. работы <b>${money(sec.extra)}</b></span>`:''}<span>Выплачено <b>${money(sec.paid)}</b></span><span class='due'>Осталось выплатить <b>${money(Math.max(sec.left,0))}</b></span></div>`;
- return `<div class='fzg-h' data-fzs='tg' data-sid='${sid}'><span class='fzg-arr'>▾</span><b>${E(st.title)}</b><span class='fzg-a'>${a}</span></div><div class='fzg-b'>${b}</div>`;
+ return `<div class='fzg-h' data-fzs='tg' data-sid='${sid}'><span class='fzg-arr'>▾</span><b>${E(st.title)}</b>${sec.multi?`<small>связанных этапов: ${sec.ids.length}</small>`:''}<span class='fzg-a'>${a}</span></div><div class='fzg-b'>${b}</div>`;
 }
 function boxHtml(m,ed,sums){
  let ready=0,readyN=0,paid=0,left=0;
@@ -268,7 +284,7 @@ function apply(){
  redraw(g);
 }
 async function ensureContract(stg,data){
- let sec=model().secs.find(s=>s.st.id===stg.id),c=sec&&sec.c;
+ let sec=model().secs.find(s=>s.ids.indexOf(stg.id)>=0),c=sec&&sec.c;
  const d=data||{company:'',rep:'',phone:'',sum:'',signed:''};
  const hn=JSON.stringify({n:d.rep,p:d.phone,g:stg.id});
  if(!c){
@@ -281,15 +297,16 @@ async function ensureContract(stg,data){
   await ordAdd(s.id,'@H',hn,{amount:d.sum,payDate:d.signed});
  }else if(data){
   await sdo('typeEdit',{id:c.id,title:c.t.title,partner:d.company});
-  if(c.H)await ordEdit(c.H,{note:hn,amount:d.sum,payDate:d.signed});
-  else{const s=await ensureStage(c.t);await ordAdd(s.id,'@H',hn,{amount:d.sum,payDate:d.signed});}
+  const hn2=JSON.stringify({n:d.rep,p:d.phone,g:c.task||stg.id});
+  if(c.H)await ordEdit(c.H,{note:hn2,amount:d.sum,payDate:d.signed});
+  else{const s=await ensureStage(c.t);await ordAdd(s.id,'@H',hn2,{amount:d.sum,payDate:d.signed});}
  }
  await fload(true);
- sec=model().secs.find(s=>s.st.id===stg.id);
+ sec=model().secs.find(s=>s.ids.indexOf(stg.id)>=0);
  return sec&&sec.c;
 }
-async function newTask(parent,title,start,end){
- const pl={projectId:F.pid,parentId:parent||'',section:'build',title:title,start:start,end:end,assigneeId:'',deps:[],lag:0,kind:parent?'task':'stage',calendarEnabled:false};
+async function newTask(parent,title,start,end,deps){
+ const pl={projectId:F.pid,parentId:parent||'',section:'build',title:title,start:start,end:end,assigneeId:'',deps:deps||[],lag:0,kind:parent?'task':'stage',calendarEnabled:false};
  const id=await call('taskCreate',pl);
  if(!parent)await call('sectionSet',{id:id,section:'build'});
  return id;
@@ -298,9 +315,9 @@ function pendTxt(id,list){
  const e=document.getElementById(id);
  if(e)e.textContent=list.length?'Будут загружены ('+list.length+'): '+list.map(f=>f.name).join(', '):'';
 }
-function addPend(arr,l){
- l.forEach(f=>{if(!arr.some(x=>x.name===f.name&&x.size===f.size))arr.push(f);});
- return arr;
+function addPend(arr2,l){
+ l.forEach(f=>{if(!arr2.some(x=>x.name===f.name&&x.size===f.size))arr2.push(f);});
+ return arr2;
 }
 function fileFields(){
  PD=[];PS=[];
@@ -350,7 +367,7 @@ function secOptions(stg){
 }
 function secForm(){
  const stg=buildStages();
- showForm(`<h2>Строительно-монтажные работы</h2><label>Поиск по разделам<input id='fz_q' type='search' autocomplete='off' placeholder='Начните вводить: лестница, электрика, окна…'></label><label>Раздел из списка<select id='fz_sec'>${secOptions(stg)}</select></label><label>Название раздела (этап в Ганте)<input id='fz_name' maxlength='150' required></label><div class='formgrid'><label>Начало работ<input id='fz_s1' type='date' value='${today()}'></label><label>Окончание работ<input id='fz_s2' type='date' value='${today()}'></label></div><p class='notice' id='fz_note'>Если выбран существующий этап Ганта, сроки берутся из Ганта и правятся там.</p>${hdrFields(null)}${fileFields()}`,async()=>{
+ showForm(`<h2>Строительно-монтажные работы</h2><label>Поиск по разделам<input id='fz_q' type='search' autocomplete='off' placeholder='Начните вводить: лестница, электрика, окна…'></label><label>Раздел из списка<select id='fz_sec'>${secOptions(stg)}</select></label><label>Название раздела (этап в Ганте)<input id='fz_name' maxlength='150' required></label><div class='formgrid'><label>Начало работ<input id='fz_s1' type='date' value='${today()}'></label><label>Окончание работ<input id='fz_s2' type='date' value='${today()}'></label></div><p class='notice' id='fz_note'>Если выбран существующий этап Ганта, сроки берутся из Ганта и правятся там. Этапы, связанные между собой зависимостями, относятся к одному разделу.</p>${hdrFields(null)}${fileFields()}`,async()=>{
   const name=$('fz_name').value.trim();
   if(!name)throw Error('Укажите название раздела');
   const v=$('fz_sec').value;
@@ -358,7 +375,7 @@ function secForm(){
   if(!stg2){
    const s1=$('fz_s1').value,s2=$('fz_s2').value;
    if(!s1||!s2||s2<s1)throw Error('Проверьте сроки работ');
-   const id=await newTask('',name,s1,s2);
+   const id=await newTask('',name,s1,s2,[]);
    await reload();
    stg2=taskById(id);
    if(!stg2)throw Error('Этап не создался, обновите страницу');
@@ -400,7 +417,7 @@ function secForm(){
  sel.addEventListener('change',pick);
 }
 function hdrForm(sec){
- showForm(`<h2>Данные подрядчика</h2><p class='notice'>${E(sec.st.title)} · сроки ${ruD(sec.st.start)} – ${ruD(sec.st.end)} (правятся в Ганте)</p>${hdrFields(sec.c)}${fileFields()}`,async()=>{
+ showForm(`<h2>Данные подрядчика</h2><p class='notice'>${E(sec.st.title)} · сроки ${ruD(sec.start)} – ${ruD(sec.end)} (правятся в Ганте)</p>${hdrFields(sec.c)}${fileFields()}`,async()=>{
   const c=await ensureContract(sec.st,readHdr());
   if(c&&(PD.length||PS.length)){try{await uploadPending(c);}catch(err){toast('Данные сохранены, но файл не загрузился: '+(err.message||String(err)));}}
   $('dialog').close();
@@ -408,12 +425,14 @@ function hdrForm(sec){
  });
 }
 function addForm(sec){
- showForm(`<h2>Новый этап раздела</h2><p class='notice'>${E(sec.st.title)}</p><label>Название этапа<input id='fz_an' maxlength='200' required></label><div class='formgrid'><label>Начало<input id='fz_a1' type='date' value='${E(sec.st.start)}'></label><label>Окончание<input id='fz_a2' type='date' value='${E(sec.st.end)}'></label></div><label>Планируемая выплата за этап, ₽ (необязательно)<input id='fz_aa' inputmode='decimal'></label><label class='check'><input type='checkbox' id='fz_ax'><span>Дополнительная работа (сумма добавляется к договору)</span></label><p class='notice'>Этап появится в Ганте внутри раздела. Первый этап раздела считается авансом, средние — промежуточными платежами, последний — расчётом (остаток считается сам).</p>`,async()=>{
+ const last=sec.multi?sec.ids.map(taskById).filter(Boolean).sort((a,b)=>String(a.end).localeCompare(String(b.end))).pop():null;
+ const d1=last?nextDay(last.end):sec.st.start,d2=last?nextDay(last.end):sec.st.end;
+ showForm(`<h2>Новый этап раздела</h2><p class='notice'>${E(sec.st.title)}</p><label>Название этапа<input id='fz_an' maxlength='200' required></label><div class='formgrid'><label>Начало<input id='fz_a1' type='date' value='${E(d1)}'></label><label>Окончание<input id='fz_a2' type='date' value='${E(d2)}'></label></div><label>Планируемая выплата за этап, ₽ (необязательно)<input id='fz_aa' inputmode='decimal'></label><label class='check'><input type='checkbox' id='fz_ax'><span>Дополнительная работа (сумма добавляется к договору)</span></label><p class='notice'>${sec.multi?'Новый этап появится в Ганте после последнего этапа раздела и будет связан с ним зависимостью.':'Этап появится в Ганте внутри раздела.'} Первый этап раздела считается авансом, средние — промежуточными платежами, последний — расчётом (остаток считается сам).</p>`,async()=>{
   const name=$('fz_an').value.trim(),a1=$('fz_a1').value,a2=$('fz_a2').value;
   if(!name)throw Error('Укажите название этапа');
   if(!a1||!a2||a2<a1)throw Error('Проверьте сроки');
   const amt=norm($('fz_aa').value),x=$('fz_ax').checked;
-  const id=await newTask(sec.st.id,name,a1,a2);
+  const id=sec.multi?await newTask('',name,a1,a2,last?[last.id]:[]):await newTask(sec.st.id,name,a1,a2,[]);
   await reload();
   if(amt||x){
    const c=await ensureContract(sec.st);
@@ -476,7 +495,7 @@ function pdfBody(o){
  m.secs.filter(s=>o.ids.indexOf(s.st.id)>=0).forEach(s=>{
   const rs=s.rows.filter(r=>inP(r.t.start,r.t.end));
   if(!rs.length)return;
-  const c=s.c,meta=[c&&c.company&&('Подрядчик: '+E(c.company)),c&&c.rep&&('Представитель: '+E(c.rep)),c&&c.phone&&E(c.phone),c&&c.signed&&('заключён '+ruD(c.signed)),'сроки '+ruD(s.st.start)+' – '+ruD(s.st.end),sums&&c&&('договор '+money(s.total))].filter(Boolean).join(' · ');
+  const c=s.c,meta=[c&&c.company&&('Подрядчик: '+E(c.company)),c&&c.rep&&('Представитель: '+E(c.rep)),c&&c.phone&&E(c.phone),c&&c.signed&&('заключён '+ruD(c.signed)),'сроки '+ruD(s.start)+' – '+ruD(s.end),sums&&c&&('договор '+money(s.total))].filter(Boolean).join(' · ');
   rows+=`<tr class='g'><td colspan='${cols}'>${E(s.st.title)}<small>${meta}</small></td></tr>`;
   let cum=0;
   s.rows.forEach(r=>{
@@ -584,7 +603,6 @@ async function download(f){
  msg('');
  D.saveBlob(blob,f.name);
 }
-const run=fn=>guarded(async()=>{await fn();await fload(true);});
 document.addEventListener('click',async e=>{
  const t=e.target;
  if(!t||!t.closest)return;
