@@ -1,8 +1,8 @@
 'use strict';
 /* Строительно-монтажные работы (раздел «Стройка»).
    Подрядчик = этап Ганта или группа этапов, связанных зависимостями. Оплата идёт через этапы: первый этап — аванс, последний — расчёт, средние — промежуточные.
-   Здесь: форма создания (свой подрядчик или шаблон СМР), редактирование шапки (адрес, сроки договора, факт), дополнительные строки в шапке (разница сроков, ближайшая выплата),
-   добавление этапа в группу и порядок строк Ганта: этапы одного подрядчика всегда идут подряд под своей шапкой.
+   Здесь: форма создания с экраном хода работы (свой подрядчик или шаблон СМР), редактирование шапки (адрес, сроки договора, факт), дополнительные строки в шапке,
+   добавление этапа в группу, форма выплаты этапа (сумма, оплачено, файлы подтверждения) и порядок строк Ганта: этапы одного подрядчика идут подряд под своей шапкой.
    Данные хранятся в таблицах комплектации под служебными именами (@дог:, @H, @Q, @F), сервер не менялся. */
 (function(){
 if(typeof showForm==='undefined'||typeof call==='undefined'||!window.DIO)return;
@@ -10,7 +10,7 @@ const D=window.DIO,E=esc,oShow=showForm,CT='@дог:';
 const EXTRA=['Монтаж лестницы','Электромонтажные работы','Сантехника и водоснабжение','Отопление и котельная','Вентиляция и кондиционирование','Окна и двери','Фасадные работы','Кровельные работы','Бетонные и земляные работы','Кладочные работы','Плиточные работы','Штукатурные и малярные работы','Полы и паркет','Потолки и ГКЛ','Столярные изделия и мебель','Металлоконструкции и ограждения','Благоустройство и ландшафт','Бассейн и СПА','Умный дом и слаботочные системы','Авторский надзор'];
 const TPLS=[['flat','СМР Квартира (интерьер)','studioPlanSMR'],['bld','СМР Здание','studioPlanSMRBuilding'],['log','СМР Здание из сруба','studioPlanSMRLog']];
 const st=document.createElement('style');
-st.textContent='.zfr,.zft{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0}.zfr-l{font-size:12px;color:var(--muted);margin-bottom:2px}.zfr-h{display:flex;gap:6px}.zfr-h input{flex:1;min-width:0}.zfr-x{min-height:34px;padding:2px 10px}.zf-bt{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.zf-seg{display:flex;gap:6px;margin:4px 0 10px}.zf-seg button{flex:1;border-radius:999px;padding:6px 8px;font-size:14px}.zf-seg button.on{background:var(--accent);color:#fff;border-color:var(--accent)}.zft{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.zft .check{flex:1 1 220px;margin:0}.zft-c{flex:0 1 170px;min-width:120px}.fzx{margin-top:6px;font-size:13px;color:var(--muted);line-height:1.55}.fzx b{color:var(--ink)}.fzx .bad{color:#c4453d}.fzx .ok{color:#2a8a4a}.fzoff .fzx-fin{display:none}';
+st.textContent='.zfr,.zft{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0}.zfr-l{font-size:12px;color:var(--muted);margin-bottom:2px}.zfr-h{display:flex;gap:6px}.zfr-h input{flex:1;min-width:0}.zfr-x{min-height:34px;padding:2px 10px}.zf-bt{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.zf-seg{display:flex;gap:6px;margin:4px 0 10px}.zf-seg button{flex:1;border-radius:999px;padding:6px 8px;font-size:14px}.zf-seg button.on{background:var(--accent);color:#fff;border-color:var(--accent)}.zft{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.zft .check{flex:1 1 220px;margin:0}.zft-c{flex:0 1 170px;min-width:120px}.fzx{margin-top:6px;font-size:13px;color:var(--muted);line-height:1.55}.fzx b{color:var(--ink)}.fzx .bad{color:#c4453d}.fzx .ok{color:#2a8a4a}.fzoff .fzx-fin{display:none}.zbp .zb-top{font-weight:600;margin:4px 0}.zbp .zb-bar{height:8px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden}.zbp .zb-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}.zbp .zb-rows{margin-top:8px;max-height:46vh;overflow:auto}.zbp .zb-r{display:flex;justify-content:space-between;gap:8px;padding:5px 2px;border-bottom:1px solid var(--line);font-size:13px}.zbp .zb-r.stage .zb-t{font-weight:600}.zbp .zb-r.wait{color:var(--muted)}.zbp .zb-r.run .zb-s{color:var(--accent)}.zbp .zb-r.ok .zb-s{color:#2a8a4a}.zbp .zb-r.err{color:#c4453d}.zbp .zb-msg{color:#c4453d;white-space:pre-wrap;margin:8px 0}.zbp small{display:block;color:var(--muted);margin-top:4px}.zpf{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:4px 0;font-size:13px}.zpf span{overflow-wrap:anywhere}';
 document.head.appendChild(st);
 const num=v=>{const n=Number(String(v===null||v===undefined?'':v).split(' ').join('').split(',').join('.'));return isFinite(n)?n:0;};
 const norm=v=>{const t=String(v||'').split(' ').join('').split(',').join('.');return t===''?'':(isFinite(Number(t))?t:'');};
@@ -22,6 +22,7 @@ const jp=s=>{try{return JSON.parse(s||'{}')||{};}catch(e){return {};}};
 const cmp=(a,b)=>String(a.start).localeCompare(String(b.start))||String(a.title).localeCompare(String(b.title),'ru');
 const r2=n=>Math.round(n*100)/100;
 const nz=s=>String(s||'').toLowerCase().split('ё').join('е');
+const canEditRole=()=>{const r=(state&&state.me)?(state.me.roleReal||state.me.role||''):'';return r==='admin'||r==='manager';};
 let LAST={pid:'',types:[],stages:[],orders:[]},lastSid='',kt=0;
 
 /* ---------- порядок строк Ганта: подрядчик целиком, внутри этапы по дате, под каждым его задачи ---------- */
@@ -52,14 +53,22 @@ tree=function(ts){
 /* ---------- данные комплектации ---------- */
 const sgetP=pid=>D.fcall('supplyGet',{projectId:pid},60000);
 const sdo=(pid,op,pl)=>D.fcall('supplyDo',Object.assign({op:op,projectId:pid},pl),60000);
+const setLast=(pid,d)=>{LAST={pid:pid,types:(d&&d.types)||[],stages:(d&&d.stages)||[],orders:(d&&d.orders)||[]};};
 const oF=D.fcall;
 D.fcall=function(name,params){
  const p=oF.apply(this,arguments);
  if(name==='supplyGet'){
-  Promise.resolve(p).then(d=>{if(d&&d.types){LAST={pid:(params&&params.projectId)||'',types:d.types||[],stages:d.stages||[],orders:d.orders||[]};kick();}}).catch(()=>{});
+  Promise.resolve(p).then(d=>{if(d&&d.types){setLast((params&&params.projectId)||'',d);kick();}}).catch(()=>{});
  }
  return p;
 };
+const fzr=()=>(typeof window.fzReload==='function')?window.fzReload():Promise.resolve();
+async function refreshAll(pid){
+ try{setLast(pid,await sgetP(pid));}catch(e){}
+ try{await fzr();}catch(e){}
+ try{await reload();}catch(e){}
+ kick();
+}
 function contracts(){
  const tmap=new Map(LAST.types.filter(alive).map(t=>[t.id,t])),smap=new Map(LAST.stages.filter(alive).map(s=>[s.id,s])),out=[];
  LAST.orders.filter(o=>alive(o)&&o.title==='@H').forEach(o=>{
@@ -188,6 +197,24 @@ async function uploadFiles(pid,c,fd,fs,say){
  }
 }
 
+/* ---------- экран хода работы ---------- */
+function progUI(steps){
+ const f=$('editform'),n=steps.length,t0=Date.now();
+ f.innerHTML='<div class="nbp zbp"><div class="zb-top" id="zb_top"></div><div class="zb-bar"><i id="zb_all"></i></div><small id="zb_time"></small><div class="zb-rows">'+steps.map((s,i)=>'<div class="zb-r '+(s.k||'task')+' wait" id="zb_r'+i+'"><span class="zb-t">'+E(s.t)+'</span><span class="zb-s" id="zb_s'+i+'">ждёт</span></div>').join('')+'</div><div class="zb-msg hidden" id="zb_msg"></div><div class="footer"><button type="button" id="zb_done" data-action="close" class="primary hidden">Закрыть</button></div></div>';
+ let done=0,timer=0,cur='';
+ const upd=()=>{const e=$('zb_top');if(!e)return;e.textContent=cur||('Выполнено '+done+' из '+n);$('zb_all').style.width=Math.round(done/n*100)+'%';const s=Math.round((Date.now()-t0)/1000);$('zb_time').textContent='Прошло '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+'. Не закрывайте страницу.';};
+ timer=setInterval(upd,1000);upd();
+ const set=(i,state,txt)=>{const r=$('zb_r'+i),s=$('zb_s'+i);if(!r)return;r.className='zb-r '+(steps[i].k||'task')+' '+state;if(s)s.textContent=txt;if(state==='run'){try{r.scrollIntoView({block:'nearest'});}catch(e){}}};
+ return {
+  run(i){cur='Сейчас: '+steps[i].t;set(i,'run','сохраняется…');upd();},
+  ok(i){done++;cur='';set(i,'ok','готово ✓');upd();},
+  err(i,m){done++;cur='';set(i,'err','ошибка');const e=$('zb_msg');if(e){e.textContent=(e.textContent?e.textContent+'\n':'')+m;e.classList.remove('hidden');}upd();},
+  skip(i){done++;set(i,'wait','пропущено');upd();},
+  text(t){cur=t;upd();},
+  end(text,bad){clearInterval(timer);cur=text;upd();const b=$('zb_done');if(b)b.classList.remove('hidden');const t=$('zb_top');if(t&&bad)t.style.color='#c4453d';$('zb_all').style.width='100%';}
+ };
+}
+
 /* ---------- форма «Строительно-монтажные работы» ---------- */
 const rowT=nm=>`<div class='zfr'><div class='zfr-l'></div><div class='zfr-h'><input class='zfr-n' maxlength='200' value='${E(nm)}'><button type='button' class='zfr-x' data-zfr='del' title='Убрать этап'>✕</button></div><div class='formgrid'><label>Начало<input type='date' class='zfr-a'></label><label>Окончание<input type='date' class='zfr-b'></label></div><label>Смета этапа / сумма выплаты, ₽<input class='zfr-s' inputmode='decimal'></label></div>`;
 const DUMMY="<div hidden><input id='fz_q'><select id='fz_sec'></select><input id='fz_name'><input id='fz_s1'><input id='fz_s2'><p id='fz_note'></p><input id='fz_co'><input id='fz_rep'><input id='fz_ph'><input id='fz_sum'><input id='fz_d1'><input id='fz_fd' type='file'><input id='fz_fs' type='file'><p id='fz_fdl'></p><p id='fz_fsl'></p><p id='fz_fst'></p></div>";
@@ -205,7 +232,7 @@ function openNew(){
 <div id='zf_rowsbox'><h3>Этапы и оплата</h3><div id='zf_rows'>${rowT('Аванс')}${rowT('Промежуточный этап')}${rowT('Расчёт и приёмка')}</div><div class='zf-bt'><button type='button' id='zf_radd'>+ Промежуточный этап</button><button type='button' id='zf_rsp'>Распределить сроки поровну</button></div><p class='notice'>Этапы создаются в Ганте цепочкой и относятся к одному подрядчику: первый — аванс, последний — расчёт (его сумма считается сама: договор минус остальные выплаты). Оставьте один этап, если оплата одна. Задачи и подзадачи добавляются внутри этапов в Ганте.</p></div></div>
 <div id='zf_tpl' class='hidden'><label>Шаблон<select id='zf_tsel'>${TPLS.map(t=>`<option value='${t[0]}'>${E(t[1])}</option>`).join('')}</select></label><label>Название подрядчика / направления<input id='zf_tname' maxlength='150' value='${E(TPLS[0][1])}'></label><label>Дата начала работ<input id='zf_tstart' type='date' value='${today()}'></label><label class='check'><input type='checkbox' id='zf_ttasks' checked><span>Добавить задачи этапов (иначе только этапы)</span></label><div id='zf_tst'></div><p class='notice'>Этапы шаблона связаны зависимостями, поэтому это один подрядчик: первый этап — аванс, последний — расчёт. Смету этапа можно ввести сейчас или позже. Шапку подрядчика можно заполнить сразу или оставить пустой.</p></div>
 <h3>Шапка подрядчика</h3>${hdrBlock()}
-<label>Договор: файлы с устройства (можно несколько)<input id='zf_fd' type='file' multiple></label><label>Смета: файлы с устройства (можно несколько)<input id='zf_fs' type='file' multiple></label><p class='notice'>Файлы загрузятся после сохранения. Позже их можно догрузить и удалить кнопками «Договор» и «Смета» в шапке раздела.</p><p class='notice' id='zf_log'></p>`;
+<label>Договор: файлы с устройства (можно несколько)<input id='zf_fd' type='file' multiple></label><label>Смета: файлы с устройства (можно несколько)<input id='zf_fs' type='file' multiple></label><p class='notice'>Файлы загрузятся после сохранения. Позже их можно догрузить и удалить кнопками «Договор» и «Смета» в шапке раздела.</p>`;
  let mode='own';
  oShow.call(null,html,async()=>{await (mode==='own'?submitOwn:submitTpl)();});
  setupNew(m=>{mode=m;});
@@ -287,19 +314,16 @@ function readHdr(){
  return {company:$('zf_co').value.trim(),rep:$('zf_rep').value.trim().slice(0,80),phone:$('zf_ph').value.trim().slice(0,40),addr:$('zf_ad').value.trim().slice(0,200),sum:norm($('zf_sum').value),start:'',end:''};
 }
 function readFiles(){return {fd:[...($('zf_fd').files||[])],fs:[...($('zf_fs').files||[])]};}
-const sayNew=t=>{const e=$('zf_log');if(e)e.textContent=t;try{toast(t);}catch(x){}};
-async function finish(pid,errs,made){
- try{$('dialog').close();}catch(e){}
- try{await reload();}catch(e){}
- setTimeout(()=>{try{reload();}catch(e){}},46000);
- if(errs.length)throw Error((made?'Раздел создан, но не всё получилось — ':'')+errs.join('; ')+'. Недостающее можно добавить в шапке раздела и кнопкой «+ Этап».');
- toast('Готово. Выплаты и шапка подрядчика появятся в Ганте в течение минуты.');
+function stepper(ui){
+ let si=0;const errs=[];
+ const step=async(fn,label)=>{const i=si++;ui.run(i);try{const r=await fn();ui.ok(i);return {ok:true,v:r};}catch(e){const m=label+': '+msg(e);ui.err(i,m);errs.push(m);return {ok:false};}};
+ return {step:step,errs:errs,skip:n=>{for(let k=0;k<n;k++)ui.skip(si++);},get at(){return si;}};
 }
 async function submitOwn(){
  const pid=projectId,name=$('zf_name').value.trim();
  if(!name)throw Error('Укажите направление (название раздела)');
- const h=readHdr(),files=readFiles(),exId=$('zf_ex').value,errs=[];
- let rows=[],firstId=exId,s1='',s2='';
+ const h=readHdr(),files=readFiles(),exId=$('zf_ex').value;
+ let rows=[],s1='',s2='';
  if(exId){
   const t=(state.tasks||[]).find(x=>x.id===exId);
   if(!t)throw Error('Этап не найден, обновите страницу');
@@ -313,31 +337,37 @@ async function submitOwn(){
   if(base&&planned>base&&!confirm('Сумма выплат ('+money(planned)+') больше суммы договора ('+money(base)+'). Продолжить?'))return;
  }
  h.start=s1;h.end=s2;
- const ids=[];let made=false,c=null;
- try{
-  if(!exId){
-   sayNew('Шаг 1: создаю первый этап в Ганте…');
-   ids.push(await mkStage(pid,rows[0].n,rows[0].a,rows[0].b,[]));made=true;firstId=ids[0];
-  }
-  sayNew('Шаг 2: сохраняю шапку подрядчика…');
-  try{c=await mkContract(pid,name,h,firstId);}catch(e){errs.push('шапка подрядчика: '+msg(e));}
-  for(let i=1;i<rows.length;i++){
-   sayNew('Шаг 3: создаю этапы ('+(i+1)+' из '+rows.length+')…');
-   try{ids.push(await mkStage(pid,rows[i].n,rows[i].a,rows[i].b,[ids[i-1]]));}
-   catch(e){errs.push('этап «'+rows[i].n+'»: '+msg(e));break;}
-  }
-  if(c){
-   for(let i=0;i<ids.length;i++){
-    if(rows[i]&&rows[i].s&&!rows[i].last){
-     try{await addQ(pid,c.sid,ids[i],rows[i].s);}catch(e){errs.push('сумма этапа «'+rows[i].n+'»: '+msg(e));}
-    }
-   }
-   if(files.fd.length||files.fs.length){
-    try{await uploadFiles(pid,c,files.fd,files.fs,sayNew);}catch(e){errs.push('файл: '+msg(e));}
-   }
-  }
- }catch(e){errs.push(msg(e));}
- await finish(pid,errs,made);
+ const hasF=files.fd.length||files.fs.length,nPay=rows.filter(r=>r.s&&!r.last).length;
+ const steps=[];
+ if(!exId)steps.push({t:'Этап «'+rows[0].n+'» в Ганте',k:'stage'});
+ steps.push({t:'Шапка подрядчика «'+name+'»',k:'stage'});
+ for(let i=1;i<rows.length;i++)steps.push({t:'Этап «'+rows[i].n+'» в Ганте',k:'stage'});
+ if(nPay)steps.push({t:'Суммы выплат ('+nPay+')',k:'task'});
+ if(hasF)steps.push({t:'Файлы договора и сметы',k:'task'});
+ steps.push({t:'Обновление экрана',k:'task'});
+ const ui=progUI(steps),S=stepper(ui),ids=[];
+ let firstId=exId,c=null;
+ if(!exId){
+  const r0=await S.step(async()=>{const id=await mkStage(pid,rows[0].n,rows[0].a,rows[0].b,[]);ids.push(id);firstId=id;},'этап «'+rows[0].n+'»');
+  if(!r0.ok){S.skip(steps.length-1);ui.end('Раздел не создан: '+S.errs.join('; '),true);return;}
+ }
+ const rc=await S.step(async()=>{c=await mkContract(pid,name,h,firstId);},'шапка подрядчика');
+ let stop=false;
+ for(let i=1;i<rows.length;i++){
+  if(stop){S.skip(1);continue;}
+  const r=await S.step(async()=>{ids.push(await mkStage(pid,rows[i].n,rows[i].a,rows[i].b,[ids[i-1]]));},'этап «'+rows[i].n+'»');
+  if(!r.ok)stop=true;
+ }
+ if(nPay)await S.step(async()=>{
+  if(!c)throw Error('нет шапки подрядчика, суммы не записаны');
+  for(let i=0;i<ids.length;i++){if(rows[i]&&rows[i].s&&!rows[i].last)await addQ(pid,c.sid,ids[i],rows[i].s);}
+ },'суммы выплат');
+ if(hasF)await S.step(async()=>{
+  if(!c)throw Error('нет шапки подрядчика, файлы не загружены');
+  await uploadFiles(pid,c,files.fd,files.fs,t=>ui.text(t));
+ },'файлы');
+ await S.step(()=>refreshAll(pid),'обновление экрана');
+ ui.end(S.errs.length?('Создано с замечаниями. Недостающее можно добавить в шапке раздела и кнопкой «+ Этап».'):'Готово: раздел, шапка, этапы и выплаты созданы.',S.errs.length>0);
 }
 async function submitTpl(){
  const pid=projectId,t=TPLS.find(x=>x[0]===$('zf_tsel').value)||TPLS[0],plan=window[t[2]];
@@ -358,33 +388,41 @@ async function submitTpl(){
  }
  const costs={};
  document.querySelectorAll('#zf_tst [data-zc]').forEach(i=>{const v=norm(i.value);if(v!=='')costs[i.dataset.zc]=v;});
- const h=readHdr(),files=readFiles(),errs=[];
+ const h=readHdr(),files=readFiles();
  const stOps=ops.filter(o=>o.kind==='stage').sort((a,b)=>String(a.start).localeCompare(String(b.start)));
  if(!stOps.length)throw Error('Нет этапов для создания');
  h.start=stOps[0].start;h.end=stOps.reduce((m,o)=>String(o.end)>m?String(o.end):m,'');
  if(h.sum===''){const tot=Object.keys(costs).filter(k=>picked.has(k)).reduce((s,k)=>s+num(costs[k]),0);if(tot)h.sum=String(r2(tot));}
- const ids=new Map();let made=false,c=null,i=0;
- try{
-  for(const x of ops){
-   i++;sayNew('Создаю этапы и задачи: '+i+' из '+ops.length+'. Не закрывайте страницу…');
-   try{
-    const id=await call('taskCreate',{projectId:pid,parentId:x.parent?ids.get(x.parent):'',section:'build',title:x.title,start:x.start,end:x.end,assigneeId:'',deps:x.deps.map(k=>ids.get(k)).filter(Boolean),lag:x.lag||0,kind:x.kind,calendarEnabled:false,note:x.note||'',isFixedDuration:!!x.fixed});
-    ids.set(x.key,id);made=true;
-   }catch(e){throw Error('«'+x.title+'»: '+msg(e));}
-   if(x.key===stOps[0].key&&!c){
-    sayNew('Сохраняю шапку подрядчика…');
-    try{c=await mkContract(pid,name,h,ids.get(x.key));}catch(e){errs.push('шапка подрядчика: '+msg(e));}
-   }
-  }
-  if(c){
-   for(let k=0;k<stOps.length-1;k++){
-    const key=stOps[k].key;
-    if(costs[key]&&ids.get(key)){try{await addQ(pid,c.sid,ids.get(key),costs[key]);}catch(e){errs.push('сумма этапа «'+stOps[k].title+'»: '+msg(e));}}
-   }
-   if(files.fd.length||files.fs.length){try{await uploadFiles(pid,c,files.fd,files.fs,sayNew);}catch(e){errs.push('файл: '+msg(e));}}
-  }
- }catch(e){errs.push(msg(e));}
- await finish(pid,errs,made);
+ const hasF=files.fd.length||files.fs.length,payKeys=stOps.slice(0,-1).map(o=>o.key).filter(k=>costs[k]);
+ const steps=[];
+ ops.forEach(o=>{
+  steps.push({t:(o.kind==='stage'?'Этап «':'Задача «')+o.title+'»',k:o.kind==='stage'?'stage':'task'});
+  if(o.key===stOps[0].key)steps.push({t:'Шапка подрядчика «'+name+'»',k:'stage'});
+ });
+ if(payKeys.length)steps.push({t:'Сметы этапов ('+payKeys.length+')',k:'task'});
+ if(hasF)steps.push({t:'Файлы договора и сметы',k:'task'});
+ steps.push({t:'Обновление экрана',k:'task'});
+ const ui=progUI(steps),S=stepper(ui),ids=new Map();
+ let c=null,broke=false;
+ for(const x of ops){
+  if(broke){S.skip(x.key===stOps[0].key?2:1);continue;}
+  const r=await S.step(async()=>{
+   const id=await call('taskCreate',{projectId:pid,parentId:x.parent?ids.get(x.parent):'',section:'build',title:x.title,start:x.start,end:x.end,assigneeId:'',deps:x.deps.map(k=>ids.get(k)).filter(Boolean),lag:x.lag||0,kind:x.kind,calendarEnabled:false,note:x.note||'',isFixedDuration:!!x.fixed});
+   ids.set(x.key,id);
+  },'«'+x.title+'»');
+  if(!r.ok){broke=true;if(x.key===stOps[0].key)S.skip(1);continue;}
+  if(x.key===stOps[0].key)await S.step(async()=>{c=await mkContract(pid,name,h,ids.get(x.key));},'шапка подрядчика');
+ }
+ if(payKeys.length)await S.step(async()=>{
+  if(!c)throw Error('нет шапки подрядчика, сметы не записаны');
+  for(const key of payKeys){if(ids.get(key))await addQ(pid,c.sid,ids.get(key),costs[key]);}
+ },'сметы этапов');
+ if(hasF)await S.step(async()=>{
+  if(!c)throw Error('нет шапки подрядчика, файлы не загружены');
+  await uploadFiles(pid,c,files.fd,files.fs,t=>ui.text(t));
+ },'файлы');
+ await S.step(()=>refreshAll(pid),'обновление экрана');
+ ui.end(S.errs.length?'Создано с замечаниями. Недостающее можно добавить в шапке раздела и кнопкой «+ Этап».':'Готово: этапы, шапка и сметы созданы.',S.errs.length>0);
 }
 
 /* ---------- шапка: дополнительные поля при редактировании ---------- */
@@ -392,18 +430,16 @@ function extraFields(c,name){
  return `<label>Направление (название раздела)<input id='zf_hname' maxlength='150' value='${E(name||'')}'></label><label>Адрес объекта работ<input id='zf_had' maxlength='200' value='${E(c?c.addr:'')}'></label><div class='formgrid'><label>Дата окончания по договору<input id='zf_hend' type='date' value='${E(c?c.end:'')}'></label><label>Фактическая дата окончания<input id='zf_hact' type='date' value='${E(c?c.fact:'')}'></label></div>`;
 }
 async function saveExtras(sid,ex){
- const pid=projectId,d=await sgetP(pid);
- LAST={pid:pid,types:d.types||[],stages:d.stages||[],orders:d.orders||[]};
+ const pid=projectId;
+ try{await fzr();}catch(e){}
+ setLast(pid,await sgetP(pid));
  const g=groupOf(sid),c=contractFor(g);
  if(!c)throw Error('договор не найден');
  const name=ex.name.trim();
  if(name&&name!==c.name)await sdo(pid,'typeEdit',{id:c.t.id,title:CT+name.slice(0,150),partner:c.company});
  const o=c.H,j=Object.assign({},c.j,{a:ex.addr.trim().slice(0,200),f:ex.act});
  await sdo(pid,'orderEdit',{id:o.id,title:o.title,note:JSON.stringify(j),amount:o.amount||'',discount:o.discount||'',partner:o.partner||'',payDate:o.payDate||'',deliveryDate:ex.end,fileUrl:o.fileUrl||''});
- const d2=await sgetP(pid);
- LAST={pid:pid,types:d2.types||[],stages:d2.stages||[],orders:d2.orders||[]};
- kick();
- setTimeout(()=>{try{reload();}catch(e){}},46000);
+ await refreshAll(pid);
 }
 function openAdd(sid){
  const g=groupOf(sid);
@@ -418,13 +454,57 @@ function openAdd(sid){
   const errs=[];
   if(sum&&c){try{await addQ(projectId,c.H.stageId,id,sum);}catch(e){errs.push('сумма этапа: '+msg(e));}}
   try{$('dialog').close();}catch(e){}
-  try{await reload();}catch(e){}
-  setTimeout(()=>{try{reload();}catch(e){}},46000);
+  await refreshAll(projectId);
   if(errs.length)throw Error('Этап создан, но '+errs.join('; '));
  });
 }
 
+/* ---------- выплата этапа: сумма, оплачено, подтверждение ---------- */
+async function openPay(tid){
+ const pid=projectId;
+ if(!canEditRole()){toast('Выплаты вносят руководитель и менеджер');return;}
+ try{await fzr();}catch(e){}
+ setLast(pid,await sgetP(pid));
+ const g=groupOf(tid),c=contractFor(g);
+ if(!c){toast('Сначала заполните шапку подрядчика: кнопка «✎ Данные» в шапке раздела');return;}
+ const rows=payRows(g,c),r=rows.find(x=>x.t.id===tid);
+ if(!r){toast('Этап не найден в оплате');return;}
+ const qo=LAST.orders.find(o=>alive(o)&&o.title==='@Q'&&o.stageId===c.H.stageId&&jp(o.note).t===tid)||null,j=qo?jp(qo.note):{};
+ const key=qo?'supply:'+pid+'#'+qo.id:'';
+ let files=[];
+ if(qo){try{const r0=await call('fileList',{taskId:key});files=(r0&&r0.files)||[];}catch(e){}}
+ const RN={adv:'Аванс',mid:'Промежуточный платёж',fin:'Расчёт',full:'Оплата'};
+ const manual=r.role==='adv'||r.role==='mid';
+ const info=manual?'Сумма этой выплаты задаётся вручную.':('Сумма считается сама: '+(r.role==='full'?'вся сумма договора':'договор минус остальные выплаты')+(r.amount!==null?' — сейчас '+money(r.amount):' — укажите сумму договора в «✎ Данные»')+'.');
+ const fl=files.map(f=>`<div class='zpf' data-zpf='${E(f.id)}'><span>${E(f.name)}</span><button type='button' class='danger' data-zpdel='${E(f.id)}'>Удалить</button></div>`).join('');
+ oShow.call(null,`<h2>Выплата: ${E(r.t.title)}</h2><p class='notice'>${E(c.name)} · ${RN[r.role]}. ${info}</p>${manual?`<label>Сумма выплаты, ₽<input id='zp_a' inputmode='decimal' value='${E(qo&&qo.amount?qo.amount:'')}'></label>`:''}<label class='check'><input type='checkbox' id='zp_paid' ${j.pd?'checked':''} ${r.done||j.pd?'':'disabled'}><span>Оплачено</span></label>${r.done||j.pd?'':`<p class='notice'>Оплатить можно после того, как этап отмечен выполненным (статус «Готово»).</p>`}<label>Дата оплаты<input id='zp_pd' type='date' value='${E(j.pa||today())}'></label><h3>Подтверждение оплаты</h3><div id='zp_fl'>${fl||`<p class='notice'>Файлов пока нет.</p>`}</div><label>Добавить файлы подтверждения<input id='zp_f' type='file' multiple></label>`,async()=>{
+  const amount=manual?norm($('zp_a').value):null;
+  const paid=!!$('zp_paid').checked&&!$('zp_paid').disabled,pdate=$('zp_pd').value||today();
+  const add=[...($('zp_f').files||[])];
+  const note=JSON.stringify(Object.assign({},j,{t:tid,x:j.x?1:0,pd:paid?1:0,pa:paid?pdate:''}));
+  let id=qo?qo.id:'';
+  if(qo)await sdo(pid,'orderEdit',{id:qo.id,title:qo.title,note:note,amount:amount===null?(qo.amount||''):amount,discount:qo.discount||'',partner:qo.partner||'',payDate:qo.payDate||'',deliveryDate:qo.deliveryDate||'',fileUrl:qo.fileUrl||''});
+  else id=await ordAddId(pid,c.H.stageId,{title:'@Q',note:note,amount:amount===null?'':amount});
+  if(add.length){
+   if(!id)throw Error('не удалось создать запись выплаты для файлов');
+   for(let i=0;i<add.length;i++){const f=add[i];toast('Подтверждение, файл '+(i+1)+' из '+add.length+': '+f.name);await D.upload('supply:'+pid+'#'+id,f,p=>{});}
+  }
+  try{$('dialog').close();}catch(e){}
+  await refreshAll(pid);
+ });
+ const box=$('zp_fl');
+ if(box)box.addEventListener('click',async e=>{
+  const b=e.target.closest?e.target.closest('[data-zpdel]'):null;
+  if(!b)return;
+  if(!confirm('Удалить файл?'))return;
+  try{await call('fileDelete',{taskId:key,id:b.dataset.zpdel});const row=box.querySelector('[data-zpf="'+b.dataset.zpdel+'"]');if(row)row.remove();}
+  catch(err){toast('Не удалось удалить: '+msg(err));}
+ });
+}
+
 document.addEventListener('click',e=>{
+ const q=e.target&&e.target.closest?e.target.closest('[data-fzq]'):null;
+ if(q){e.stopImmediatePropagation();e.preventDefault();openPay(q.dataset.fzq).catch(err=>toast('Не удалось открыть выплату: '+msg(err)));return;}
  const b=e.target&&e.target.closest?e.target.closest('[data-fzs][data-sid]'):null;
  if(!b)return;
  lastSid=b.dataset.sid;
