@@ -1,8 +1,8 @@
 'use strict';
-/* Дополнительные работы по договору подрядчика (доп. соглашение).
-   Кнопка «+ Доп. работа» в шапке раздела: создаёт связанный этап после последнего этапа подрядчика, записывает сумму как дополнительную работу
-   (она прибавляется к договору, но не к авансу и расчёту), продлевает срок договора на длительность работ и принимает файлы доп. соглашения.
-   Выплата по доп. работе открывается своей формой: сумма, оплачено, файлы подтверждения. Данные хранятся в тех же служебных записях (@Q с признаком x). */
+/* Выплаты и доп. соглашения подрядчика: единая форма по значку выплаты слева от названия этапа.
+   В форме можно: указать сумму (аванс, промежуточная), отметить «Это доп. соглашение» (номер, дата, сроки, сумма), отметить оплату с датой и приложить файлы
+   (доп. соглашение, подтверждение оплаты). Доп. соглашение не входит в аванс и расчёт, его сумма добавляется к стоимости договора в шапке,
+   сроки по договору не меняются: рядом показываются сроки доп. соглашений и итоговый срок. Данные в тех же служебных записях (@Q с признаком x). */
 (function(){
 const D=window.DIO;
 if(!D||typeof showForm==='undefined'||typeof call==='undefined'||typeof state==='undefined')return;
@@ -17,19 +17,15 @@ const ruD=d=>d?String(d).slice(8,10)+'.'+String(d).slice(5,7)+'.'+String(d).slic
 const msg=e=>String((e&&e.message)||e||'неизвестная ошибка');
 const alive=x=>x&&x.deleted!=='true'&&x.deleted!==true;
 const jp=s=>{try{return JSON.parse(s||'{}')||{};}catch(e){return {};}};
+const r2=n=>Math.round(n*100)/100;
 const cmp=(a,b)=>String(a.start).localeCompare(String(b.start))||String(a.title).localeCompare(String(b.title),'ru');
 const role=()=>(state&&state.me)?(state.me.roleReal||state.me.role||''):'';
 const canEdit=()=>role()==='admin'||role()==='manager';
 const sumsOk=()=>canEdit()||role()==='observer';
-let L={pid:'',types:[],stages:[],orders:[]},XQ=new Map(),kt=0;
+let L={pid:'',types:[],stages:[],orders:[]},kt=0;
 const sgetP=pid=>D.fcall('supplyGet',{projectId:pid},60000);
 const sdo=(pid,op,pl)=>D.fcall('supplyDo',Object.assign({op:op,projectId:pid},pl),60000);
-function setL(pid,d){
- L={pid:pid,types:(d&&d.types)||[],stages:(d&&d.stages)||[],orders:(d&&d.orders)||[]};
- const sid=new Map(L.stages.filter(alive).map(s=>[s.id,s.typeId])),ct=new Set(L.types.filter(alive).filter(t=>String(t.title).indexOf(CT)===0).map(t=>t.id));
- XQ=new Map();
- L.orders.filter(o=>alive(o)&&o.title==='@Q'&&ct.has(sid.get(o.stageId))).forEach(o=>{const j=jp(o.note);if(j.t&&j.x)XQ.set(j.t,{o:o,j:j});});
-}
+const setL=(pid,d)=>{L={pid:pid,types:(d&&d.types)||[],stages:(d&&d.stages)||[],orders:(d&&d.orders)||[]};};
 const oF=D.fcall;
 D.fcall=function(name,params){
  const p=oF.apply(this,arguments);
@@ -63,7 +59,7 @@ function contractFor(g){
   const s=smap.get(o.stageId),t=s&&tmap.get(s.typeId);
   if(!t||String(t.title).indexOf(CT)!==0)continue;
   const j=jp(o.note);
-  if(g.ids.indexOf(j.g)>=0)return {H:o,t:t,name:String(t.title).slice(CT.length),end:o.deliveryDate||'',j:j};
+  if(g.ids.indexOf(j.g)>=0)return {H:o,t:t,name:String(t.title).slice(CT.length),sum:o.amount||'',end:o.deliveryDate||'',j:j};
  }
  return null;
 }
@@ -74,33 +70,54 @@ async function ordAddId(pid,stageId,pl){
  const o=(d.orders||[]).filter(x=>alive(x)&&x.stageId===stageId&&x.title===pl.title).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)))[0];
  return o?o.id:'';
 }
-const mkStage=(pid,title,start,end,deps)=>call('taskCreate',{projectId:pid,parentId:'',section:'build',title:title,start:start,end:end,assigneeId:'',deps:deps||[],lag:0,kind:'stage',calendarEnabled:false});
+function payRows(g,c){
+ const q=new Map();
+ L.orders.filter(o=>alive(o)&&o.title==='@Q'&&o.stageId===c.H.stageId).forEach(o=>{const j=jp(o.note);if(j.t)q.set(j.t,{o:o,j:j,amount:o.amount,paid:!!j.pd,x:!!j.x});});
+ const reg=g.roots.filter(t=>!(q.get(t.id)||{}).x),base=num(c.sum);
+ const rows=reg.map((t,i)=>({t:t,q:q.get(t.id)||null,role:reg.length===1?'full':(i===0?'adv':(i===reg.length-1?'fin':'mid')),amount:null}));
+ const planned=rows.filter(r=>r.role==='adv'||r.role==='mid').reduce((s,r)=>s+(r.q&&r.q.amount!==''?num(r.q.amount):0),0);
+ rows.forEach(r=>{
+  if(r.role==='fin')r.amount=base?r2(base-planned):null;
+  else if(r.role==='full')r.amount=base?base:null;
+  else r.amount=(r.q&&r.q.amount!==''&&r.q.amount!==undefined)?num(r.q.amount):null;
+ });
+ const xr=g.roots.filter(t=>(q.get(t.id)||{}).x).map(t=>{const x=q.get(t.id);return {t:t,q:x,role:'x',amount:(x.amount===''||x.amount===undefined)?null:num(x.amount)};});
+ const all=rows.concat(xr);
+ all.forEach(r=>{r.paid=!!(r.q&&r.q.paid);r.done=r.t.status==='Готово';});
+ const extra=xr.reduce((s,r)=>s+(r.amount||0),0);
+ return {rows:all,base:base,extra:extra,total:r2(base+extra),xr:xr};
+}
 
-/* ---------- строки в шапке раздела ---------- */
+/* ---------- шапка: итоговая стоимость и доп. соглашения ---------- */
 function augment(){
  try{
   if(!state||typeof view==='undefined'||view!=='projects'||!projectId||L.pid!==projectId)return;
   const bands=document.querySelectorAll('#content .fzg[data-sid]');
   if(!bands.length)return;
-  const G=groupsNow();
+  const G=groupsNow(),ok=sumsOk();
   bands.forEach(b=>{
+   const dop=b.querySelector('[data-fzs="dop"]');if(dop)dop.remove();
    const g=G.find(x=>x.ids[0]===b.dataset.sid)||G.find(x=>x.ids.indexOf(b.dataset.sid)>=0);
-   if(!g)return;
-   const c=contractFor(g),acts=b.querySelector('.fzg-a');
-   if(acts&&canEdit()&&!acts.querySelector('[data-fzs="dop"]')){
-    const bt=document.createElement('button');
-    bt.type='button';bt.dataset.fzs='dop';bt.dataset.sid=b.dataset.sid;bt.textContent='+ Доп. работа';
-    acts.appendChild(bt);
+   const c=g&&contractFor(g),old=b.querySelector('.fzx2'),box=b.querySelector('.fzg-b');
+   if(!c||!box){if(old)old.remove();return;}
+   const P=payRows(g,c);
+   if(ok&&P.extra>0){
+    const sp=b.querySelector('.fzg-s span');
+    if(sp){
+     const bb=sp.querySelector('b');
+     if(bb&&bb.textContent!==money(P.total))bb.textContent=money(P.total);
+     if(sp.firstChild&&sp.firstChild.nodeType===3&&sp.firstChild.textContent.indexOf('с доп.')<0)sp.firstChild.textContent='Договор с доп. соглашениями ';
+    }
    }
-   const old=b.querySelector('.fzx2'),box=b.querySelector('.fzg-b');
-   const xs=c?g.roots.filter(t=>XQ.has(t.id)):[];
-   if(!xs.length||!box){if(old)old.remove();return;}
-   const money_ok=sumsOk();
-   const rows=xs.map(t=>{
-    const q=XQ.get(t.id),j=q.j,amt=q.o.amount;
-    return '<div>Доп. соглашение'+(j.n?' №'+E(j.n):'')+(j.nd?' от '+ruD(j.nd):'')+': <b>'+E(t.title)+'</b> · '+ruD(t.start)+' – '+ruD(t.end)+(j.dd?' · срок договора +'+j.dd+' дн.':'')+(money_ok?'<span class="fzx-fin"> · '+money(amt)+(j.pd?' · выплачено':'')+'</span>':'')+'</div>';
-   }).join('');
-   const h=rows;
+   if(!P.xr.length){if(old)old.remove();return;}
+   let endAll=c.end;
+   const lines=P.xr.map(r=>{
+    const j=r.q.j,ds=j.ds||r.t.start,de=j.de||r.t.end,add=days(ds,de)+1;
+    if(de&&(!endAll||de>endAll))endAll=de;
+    return '<div>Доп. соглашение'+(j.n?' №'+E(j.n):'')+(j.nd?' от '+ruD(j.nd):'')+': <b>'+E(r.t.title)+'</b> · сроки '+ruD(ds)+' – '+ruD(de)+' (+'+add+' дн.)'+(ok?'<span class="fzx-fin"> · '+money(r.amount)+(r.paid?' · выплачено':'')+'</span>':'')+'</div>';
+   });
+   if(c.end)lines.push('<div>Срок по договору не меняется: до <b>'+ruD(c.end)+'</b>. С доп. соглашениями: до <b>'+ruD(endAll)+'</b></div>');
+   const h=lines.join('');
    if(old&&old.__h===h)return;
    if(old)old.remove();
    const el=document.createElement('div');
@@ -113,86 +130,70 @@ function augment(){
 function kick(){clearTimeout(kt);kt=setTimeout(augment,120);}
 try{const cn=document.getElementById('content');if(cn)new MutationObserver(kick).observe(cn,{childList:true,subtree:true});}catch(e){}
 
-/* ---------- форма «Доп. работа» ---------- */
-async function openExtra(sid){
- if(!canEdit()){toast('Доп. работы вносят руководитель и менеджер');return;}
- const pid=projectId;
- try{await fzr();}catch(e){}
- setL(pid,await sgetP(pid));
- const g=groupOf(sid),c=contractFor(g);
- if(!g){toast('Раздел не найден, обновите страницу');return;}
- if(!c){toast('Сначала заполните шапку подрядчика: кнопка «✎ Данные»');return;}
- const last=g.roots.reduce((m,t)=>String(t.end)>String(m.end)?t:m,g.roots[0]),s=plus(last.end,1);
- showForm(`<h2>Доп. работа</h2><p class='notice'>${E(c.name)}. Новый этап встанет после «${E(last.title)}». Сумма прибавится к договору как дополнительная работа, а срок договора продлится на длительность работ.</p><label>Что за работы<input id='ex_n' maxlength='200' placeholder='Например: дополнительные ограждения'></label><div class='formgrid'><label>Номер доп. соглашения<input id='ex_no' maxlength='40'></label><label>Дата доп. соглашения<input id='ex_dt' type='date' value='${today()}'></label></div><div class='formgrid'><label>Начало работ<input id='ex_a' type='date' value='${s}'></label><label>Окончание работ<input id='ex_b' type='date' value='${plus(s,6)}'></label></div><label>Сумма доп. работ, ₽<input id='ex_s' inputmode='decimal'></label><label class='check'><input type='checkbox' id='ex_ext' checked><span>Продлить срок договора на длительность работ${c.end?' (сейчас до '+ruD(c.end)+')':''}</span></label><label>Файлы доп. соглашения с устройства (можно несколько)<input id='ex_f' type='file' multiple></label><p class='notice' id='ex_log'></p>`,async()=>{
-  const n=$('ex_n').value.trim(),a=$('ex_a').value,b=$('ex_b').value,sum=norm($('ex_s').value),no=$('ex_no').value.trim(),dt=$('ex_dt').value,ext=$('ex_ext').checked,files=[...($('ex_f').files||[])];
-  if(!n)throw Error('Укажите, что за работы');
-  if(!a||!b||b<a)throw Error('Проверьте сроки работ');
-  const log=t=>{const e=$('ex_log');if(e)e.textContent=t;};
-  const dur=days(a,b)+1,errs=[];
-  log('Создаю этап в Ганте…');
-  const id=await mkStage(pid,n,a,b,[last.id]);
-  let qid='';
-  try{
-   log('Записываю доп. соглашение и сумму…');
-   qid=await ordAddId(pid,c.H.stageId,{title:'@Q',note:JSON.stringify({t:id,x:1,pd:0,pa:'',n:no,nd:dt,dd:ext?dur:0}),amount:sum});
-  }catch(e){errs.push('сумма: '+msg(e));}
-  if(ext&&c.end){
-   try{
-    log('Продлеваю срок договора…');
-    const o=c.H;
-    await sdo(pid,'orderEdit',{id:o.id,title:o.title,note:o.note||'',amount:o.amount||'',discount:o.discount||'',partner:o.partner||'',payDate:o.payDate||'',deliveryDate:plus(c.end,dur),fileUrl:o.fileUrl||''});
-   }catch(e){errs.push('срок договора: '+msg(e));}
-  }
-  if(files.length){
-   if(!qid)errs.push('файлы: не создана запись доп. соглашения');
-   else for(let i=0;i<files.length;i++){
-    try{log('Файл '+(i+1)+' из '+files.length+': '+files[i].name);await D.upload('supply:'+pid+'#'+qid,files[i],p=>{});}
-    catch(e){errs.push('файл «'+files[i].name+'»: '+msg(e));}
-   }
-  }
-  try{$('dialog').close();}catch(e){}
-  await refreshAll(pid);
-  if(errs.length)throw Error('Этап создан, но не всё записалось: '+errs.join('; '));
-  toast('Доп. работа добавлена');
- });
-}
-
-/* ---------- выплата по доп. работе ---------- */
-async function openExtraPay(tid){
+/* ---------- форма выплаты этапа ---------- */
+async function openPay(tid){
  if(!canEdit()){toast('Выплаты вносят руководитель и менеджер');return;}
  const pid=projectId;
  try{await fzr();}catch(e){}
  setL(pid,await sgetP(pid));
- const q=XQ.get(tid),t=(state.tasks||[]).find(x=>x.id===tid);
- if(!q||!t){toast('Доп. работа не найдена');return;}
- const qo=q.o,j=q.j,key='supply:'+pid+'#'+qo.id,done=t.status==='Готово';
+ const g=groupOf(tid),c=contractFor(g);
+ if(!c){toast('Сначала заполните шапку подрядчика: кнопка «✎ Данные» в шапке раздела');return;}
+ const P=payRows(g,c),r=P.rows.find(x=>x.t.id===tid);
+ if(!r){toast('Этап не найден в оплате');return;}
+ const qo=r.q?r.q.o:null,j=r.q?r.q.j:{},key=qo?'supply:'+pid+'#'+qo.id:'';
  let files=[];
- try{const r0=await call('fileList',{taskId:key});files=(r0&&r0.files)||[];}catch(e){}
- const fl=files.map(f=>`<div class='zpf' data-zpf='${E(f.id)}'><span>${E(f.name)}</span><button type='button' class='danger' data-exdel='${E(f.id)}'>Удалить</button></div>`).join('');
- showForm(`<h2>Доп. работа: ${E(t.title)}</h2><p class='notice'>${j.n?'Доп. соглашение №'+E(j.n)+' ':''}${j.nd?'от '+ruD(j.nd)+'. ':''}Сроки ${ruD(t.start)} – ${ruD(t.end)}${j.dd?' · срок договора продлён на '+j.dd+' дн.':''}</p><label>Сумма доп. работ, ₽<input id='xp_a' inputmode='decimal' value='${E(qo.amount||'')}'></label><label class='check'><input type='checkbox' id='xp_paid' ${j.pd?'checked':''} ${done||j.pd?'':'disabled'}><span>Оплачено</span></label>${done||j.pd?'':`<p class='notice'>Оплатить можно после того, как этап отмечен выполненным (статус «Готово»).</p>`}<label>Дата оплаты<input id='xp_pd' type='date' value='${E(j.pa||today())}'></label><h3>Доп. соглашение и подтверждение оплаты</h3><div id='xp_fl'>${fl||`<p class='notice'>Файлов пока нет.</p>`}</div><label>Добавить файлы<input id='xp_f' type='file' multiple></label>`,async()=>{
-  const amount=norm($('xp_a').value),paid=!!$('xp_paid').checked&&!$('xp_paid').disabled,pdate=$('xp_pd').value||today(),add=[...($('xp_f').files||[])];
-  const note=JSON.stringify(Object.assign({},j,{t:tid,x:1,pd:paid?1:0,pa:paid?pdate:''}));
-  await sdo(pid,'orderEdit',{id:qo.id,title:qo.title,note:note,amount:amount,discount:qo.discount||'',partner:qo.partner||'',payDate:qo.payDate||'',deliveryDate:qo.deliveryDate||'',fileUrl:qo.fileUrl||''});
-  for(let i=0;i<add.length;i++){toast('Файл '+(i+1)+' из '+add.length+': '+add[i].name);await D.upload(key,add[i],p=>{});}
+ if(qo){try{const r0=await call('fileList',{taskId:key});files=(r0&&r0.files)||[];}catch(e){}}
+ const RN={adv:'Аванс',mid:'Промежуточный платёж',fin:'Расчёт',full:'Оплата',x:'Доп. соглашение'};
+ const isX=r.role==='x',manual=r.role==='adv'||r.role==='mid'||isX;
+ const info=manual?'Сумма этой выплаты задаётся вручную.':('Сумма считается сама: '+(r.role==='full'?'вся сумма договора':'договор минус остальные выплаты')+(r.amount!==null?' — сейчас '+money(r.amount):' — укажите сумму договора в «✎ Данные»')+'.');
+ const fl=files.map(f=>`<div class='zpf' data-zpf='${E(f.id)}'><span>${E(f.name)}</span><button type='button' class='danger' data-xpdel='${E(f.id)}'>Удалить</button></div>`).join('');
+ const ds=j.ds||r.t.start,de=j.de||r.t.end;
+ showForm(`<h2>Выплата: ${E(r.t.title)}</h2><p class='notice'>${E(c.name)} · сейчас: ${RN[r.role]}. Этап ${r.done?'выполнен':'ещё не выполнен'}.</p>
+<label class='check'><input type='checkbox' id='xp_x' ${isX?'checked':''}><span>Это доп. соглашение (сумма прибавляется к стоимости договора, в аванс и расчёт не входит)</span></label>
+<div id='xp_reg' class='${isX?'hidden':''}'><p class='notice'>${info}</p>${manual?`<label>Сумма выплаты, ₽<input id='xp_a' inputmode='decimal' value='${E(!isX&&qo&&qo.amount?qo.amount:'')}'></label>`:''}</div>
+<div id='xp_ext' class='${isX?'':'hidden'}'><div class='formgrid'><label>Номер доп. соглашения<input id='xp_n' maxlength='40' value='${E(j.n||'')}'></label><label>Дата доп. соглашения<input id='xp_nd' type='date' value='${E(j.nd||today())}'></label></div><div class='formgrid'><label>Сроки доп. работ: с<input id='xp_ds' type='date' value='${E(ds)}'></label><label>по<input id='xp_de' type='date' value='${E(de)}'></label></div><label>Сумма доп. соглашения, ₽<input id='xp_ea' inputmode='decimal' value='${E(qo&&qo.amount?qo.amount:'')}'></label><p class='notice'>Сроки по договору не меняются, сроки доп. соглашения показываются рядом с ними. Сами даты этапа правятся в Ганте.</p></div>
+<label class='check'><input type='checkbox' id='xp_paid' ${j.pd?'checked':''} ${r.done||j.pd?'':'disabled'}><span>Оплачено</span></label>${r.done||j.pd?'':`<p class='notice'>Оплатить можно после того, как этап отмечен выполненным (статус «Готово»).</p>`}
+<label>Дата оплаты<input id='xp_pd' type='date' value='${E(j.pa||today())}'></label>
+<h3>Файлы: доп. соглашение, подтверждение оплаты</h3><div id='xp_fl'>${fl||`<p class='notice'>Файлов пока нет.</p>`}</div><label>Добавить файлы<input id='xp_f' type='file' multiple></label>`,async()=>{
+  const x=$('xp_x').checked,paid=!!$('xp_paid').checked&&!$('xp_paid').disabled,pdate=$('xp_pd').value||today(),add=[...($('xp_f').files||[])];
+  let amount='';
+  const note=Object.assign({},j,{t:tid,x:x?1:0,pd:paid?1:0,pa:paid?pdate:''});
+  if(x){
+   amount=norm($('xp_ea').value);
+   const a=$('xp_ds').value,b=$('xp_de').value;
+   if(a&&b&&b<a)throw Error('Проверьте сроки доп. работ');
+   if(!amount)throw Error('Укажите сумму доп. соглашения');
+   note.n=$('xp_n').value.trim();note.nd=$('xp_nd').value;note.ds=a;note.de=b;
+  }else{
+   amount=manual&&$('xp_a')?norm($('xp_a').value):'';
+   ['n','nd','ds','de','dd'].forEach(k=>{delete note[k];});
+  }
+  let id=qo?qo.id:'';
+  const nt=JSON.stringify(note);
+  if(qo)await sdo(pid,'orderEdit',{id:qo.id,title:qo.title,note:nt,amount:amount,discount:qo.discount||'',partner:qo.partner||'',payDate:qo.payDate||'',deliveryDate:qo.deliveryDate||'',fileUrl:qo.fileUrl||''});
+  else id=await ordAddId(pid,c.H.stageId,{title:'@Q',note:nt,amount:amount});
+  if(add.length){
+   if(!id)throw Error('не удалось создать запись выплаты для файлов');
+   for(let i=0;i<add.length;i++){toast('Файл '+(i+1)+' из '+add.length+': '+add[i].name);await D.upload('supply:'+pid+'#'+id,add[i],p=>{});}
+  }
   try{$('dialog').close();}catch(e){}
   await refreshAll(pid);
  });
+ const xc=$('xp_x');
+ if(xc)xc.addEventListener('change',()=>{$('xp_reg').classList.toggle('hidden',xc.checked);$('xp_ext').classList.toggle('hidden',!xc.checked);});
  const box=$('xp_fl');
  if(box)box.addEventListener('click',async e=>{
-  const b=e.target.closest?e.target.closest('[data-exdel]'):null;
+  const b=e.target.closest?e.target.closest('[data-xpdel]'):null;
   if(!b||!confirm('Удалить файл?'))return;
-  try{await call('fileDelete',{taskId:key,id:b.dataset.exdel});const row=box.querySelector('[data-zpf="'+b.dataset.exdel+'"]');if(row)row.remove();}
+  try{await call('fileDelete',{taskId:key,id:b.dataset.xpdel});const row=box.querySelector('[data-zpf="'+b.dataset.xpdel+'"]');if(row)row.remove();}
   catch(err){toast('Не удалось удалить: '+msg(err));}
  });
 }
-
 window.addEventListener('click',e=>{
  const t=e.target;
  if(!t||!t.closest)return;
  const q=t.closest('[data-fzq]');
- if(q&&XQ.has(q.dataset.fzq)){e.stopImmediatePropagation();e.preventDefault();openExtraPay(q.dataset.fzq).catch(err=>toast('Не удалось открыть: '+msg(err)));return;}
- const b=t.closest('[data-fzs="dop"]');
- if(b){e.stopImmediatePropagation();e.preventDefault();openExtra(b.dataset.sid).catch(err=>toast('Не удалось открыть: '+msg(err)));}
+ if(q){e.stopImmediatePropagation();e.preventDefault();openPay(q.dataset.fzq).catch(err=>toast('Не удалось открыть выплату: '+msg(err)));}
 },true);
 const oRender=render;
 render=function(){const r=oRender.apply(this,arguments);kick();return r;};
