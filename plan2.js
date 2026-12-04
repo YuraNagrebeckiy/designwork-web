@@ -1,16 +1,18 @@
 'use strict';
 /* Планирование на графике «Весь проект» (только админ и руководитель).
-   Включается кнопкой «Планирование» рядом с «Весь проект». Дальше все правки идут в черновик и на сервер не отправляются:
-   - потянуть полосу: сдвиг этапа или задачи вместе со вложенными, потянуть край: срок;
-   - нажать полосу: окно со сроками, связями («Идёт после»), паузой и суммой выплаты;
-   - зависимые этапы сами сдвигаются вперёд, если связь этого требует.
-   Кнопка «Загрузить» записывает весь черновик на сервер за один проход, «Отменить» сбрасывает его. */
+   Кнопка «Планирование» рядом с «Весь проект». Все правки идут в черновик, на сервер ничего не уходит, пока не нажата «Загрузить»:
+   - потянуть полосу: сдвиг (вместе со вложенными), потянуть край: срок;
+   - потянуть кружок у края полосы на другую строку: связь (строка подсвечивается при наведении, связь ставится сама);
+     повторное соединение уже связанных этапов убирает связь;
+   - кнопка ✕ в названии строки: убрать лишний этап (вместе со вложенными);
+   - нажать полосу: окно со сроками, связями, паузой и суммой выплаты.
+   «Загрузить» записывает черновик на сервер за один проход и выходит из режима: дальше всё работает как обычно. */
 (function(){
 const D=window.DIO;
 if(!D||typeof state==='undefined'||typeof render==='undefined'||typeof call==='undefined')return;
 const E=esc,CT='@дог:';
 const st=document.createElement('style');
-st.textContent='.pl-ch{outline:2px dashed var(--accent);outline-offset:1px}.plbar{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;margin-left:6px}.plbar small{color:var(--muted)}.plbar button.primary{min-height:30px}#ganttRoot .bar[data-pl]{cursor:grab;touch-action:none}#ganttRoot .bar[data-pl] .yh{position:absolute;top:0;bottom:0;width:6px;cursor:ew-resize;background:rgba(0,0,0,.25)}#ganttRoot .bar[data-pl] .yh.l{left:0}#ganttRoot .bar[data-pl] .yh.r{right:0}#pltip{position:fixed;z-index:2147483000;background:var(--ink);color:var(--panel);padding:3px 8px;border-radius:6px;font-size:12px;pointer-events:none}#plprog{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:2147483000;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 4px 18px rgba(0,0,0,.25);font-size:14px}#plprog i{display:block;height:6px;border-radius:99px;background:var(--accent);width:0;margin-top:6px;transition:width .2s}';
+st.textContent='.pl-ch{outline:2px dashed var(--accent);outline-offset:1px}.plbar{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;margin-left:6px}.plbar small{color:var(--muted)}.plbar button.primary{min-height:30px}#ganttRoot .bar[data-pl]{cursor:grab;touch-action:none}#ganttRoot .bar[data-pl] .yh{position:absolute;top:0;bottom:0;width:6px;cursor:ew-resize;background:rgba(0,0,0,.25)}#ganttRoot .bar[data-pl] .yh.l{left:0}#ganttRoot .bar[data-pl] .yh.r{right:0}.plk{position:absolute;top:11px;width:12px;height:12px;box-sizing:border-box;border-radius:50%;background:var(--panel);border:2px solid var(--accent);z-index:6;cursor:crosshair;touch-action:none}.plk:hover,.plk.on{background:var(--accent);transform:scale(1.35)}.grow.pl-hot .bar{outline:3px solid #2a9d8f;outline-offset:1px}.grow.pl-bad .bar{outline:3px solid #d64545;outline-offset:1px}#ganttRoot .gantt.pl .glabel{position:relative;padding-right:34px!important}.pldel{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:24px;height:24px;min-height:0;padding:0;border-radius:50%;line-height:1;font-size:14px;color:#d64545;border:1px solid var(--line);background:var(--panel);cursor:pointer}.pldel:hover{background:#d64545;color:#fff}#pltip{position:fixed;z-index:2147483000;background:var(--ink);color:var(--panel);padding:3px 8px;border-radius:6px;font-size:12px;pointer-events:none}#pllk{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:2147482000}#plprog{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:2147483000;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 4px 18px rgba(0,0,0,.25);font-size:14px}#plprog i{display:block;height:6px;border-radius:99px;background:var(--accent);width:0;margin-top:6px;transition:width .2s}';
 document.head.appendChild(st);
 const num=v=>{const n=Number(String(v===null||v===undefined?'':v).split(' ').join('').split(',').join('.'));return isFinite(n)?n:0;};
 const norm=v=>{const t=String(v||'').split(' ').join('').split(',').join('.');return t===''?'':(isFinite(Number(t))?t:'');};
@@ -22,16 +24,19 @@ const role=()=>(state&&state.me)?(state.me.roleReal||state.me.role||''):'';
 const canPlan=()=>role()==='admin'||role()==='manager';
 const kindOfT=t=>(typeof window.kindOf==='function')?window.kindOf(t):(t.kind||(t.parentId?'task':'stage'));
 const PL={on:false,pid:''};
-const DR=new Map();
+const DR=new Map(),DEL=new Set(),DELR=new Set();
 const cur=t=>({start:t.start,end:t.end,deps:arr(t.deps).slice(),lag:Number(t.lag||0)});
 const same=(a,b)=>a.start===b.start&&a.end===b.end&&a.lag===b.lag&&JSON.stringify(a.deps.slice().sort())===JSON.stringify(b.deps.slice().sort());
 const changed=d=>!same(d.o,d.f);
 const isAll=()=>{const b=document.querySelector('#ganttRoot .gtb b');return !!b&&b.textContent==='Весь проект';};
 const inPlan=()=>PL.on&&isAll()&&canPlan();
-function resetIfOtherProject(){if(PL.pid!==projectId){DR.clear();PL.pid=projectId;PL.on=false;}}
+const nChanges=()=>[...DR.entries()].filter(([id,d])=>!DEL.has(id)&&(changed(d)||d.amt!==undefined)).length+DELR.size;
+function resetAll(){DR.clear();DEL.clear();DELR.clear();}
+function resetIfOtherProject(){if(PL.pid!==projectId){resetAll();PL.pid=projectId;PL.on=false;}}
 function applyDraft(){
- if(!state||!DR.size)return;
- DR.forEach((d,id)=>{const t=state.tasks.find(x=>x.id===id);if(!t)return;t.start=d.f.start;t.end=d.f.end;t.deps=JSON.stringify(d.f.deps);t.lag=String(d.f.lag);});
+ if(!state)return;
+ if(DR.size)DR.forEach((d,id)=>{const t=state.tasks.find(x=>x.id===id);if(!t)return;t.start=d.f.start;t.end=d.f.end;t.deps=JSON.stringify(d.f.deps);t.lag=String(d.f.lag);});
+ if(DEL.size)state.tasks.forEach(t=>{const a=arr(t.deps);if(a.some(i=>DEL.has(i)))t.deps=JSON.stringify(a.filter(i=>!DEL.has(i)));});
 }
 function setF(t,patch){
  let d=DR.get(t.id);
@@ -40,7 +45,7 @@ function setF(t,patch){
  t.start=d.f.start;t.end=d.f.end;t.deps=JSON.stringify(d.f.deps);t.lag=String(d.f.lag);
  if(!changed(d)&&d.amt===undefined)DR.delete(t.id);
 }
-const tasksOf=t=>state.tasks.filter(x=>x.projectId===t.projectId);
+const tasksOf=t=>state.tasks.filter(x=>x.projectId===t.projectId&&!DEL.has(x.id));
 function descOf(t,ts){const o=[],q=[t.id];while(q.length){const c=q.shift();ts.forEach(x=>{if(x.parentId===c){o.push(x);q.push(x.id);}});}return o;}
 function isAnc(x,y,ts){let p=x.parentId?ts.find(z=>z.id===x.parentId):null,n=0;while(p&&n++<10){if(p.id===y.id)return true;p=p.parentId?ts.find(z=>z.id===p.parentId):null;}return false;}
 function moveBy(t,dd){
@@ -61,7 +66,7 @@ function clampKids(p){
  }
 }
 function settle(pid){
- const ts=state.tasks.filter(x=>x.projectId===pid),by=new Map(ts.map(x=>[x.id,x]));
+ const ts=state.tasks.filter(x=>x.projectId===pid&&!DEL.has(x.id)),by=new Map(ts.map(x=>[x.id,x]));
  for(let it=0;it<80;it++){
   let ch=false;
   ts.forEach(x=>arr(x.deps).forEach(did=>{
@@ -89,39 +94,76 @@ function editDates(t,ns,ne){
  if(nd===dur)moveBy(t,days(t.start,ns));
  else{setF(t,{start:ns,end:ne});clampKids(t);}
 }
+function linkOk(srcId,tgtId){
+ if(!srcId||!tgtId||srcId===tgtId)return false;
+ const s=state.tasks.find(x=>x.id===srcId),t=state.tasks.find(x=>x.id===tgtId);
+ if(!s||!t||s.projectId!==t.projectId)return false;
+ const ts=tasksOf(s);
+ if(kindOfT(s)!==kindOfT(t)||isAnc(s,t,ts)||isAnc(t,s,ts))return false;
+ return !dependsOn(s,t,ts);
+}
+function toggleLink(srcId,tgtId){
+ const s=state.tasks.find(x=>x.id===srcId),t=state.tasks.find(x=>x.id===tgtId);
+ if(!s||!t)return;
+ const deps=arr(t.deps);
+ if(deps.indexOf(srcId)>=0){setF(t,{deps:deps.filter(x=>x!==srcId)});toast('Связь убрана: «'+s.title+'» → «'+t.title+'»');}
+ else{setF(t,{deps:deps.concat(srcId)});settle(t.projectId);toast('Связь: «'+s.title+'» → «'+t.title+'»');}
+ render();
+}
+function markDelete(id){
+ const t=state.tasks.find(x=>x.id===id);
+ if(!t)return;
+ const ts=tasksOf(t),ds=descOf(t,ts);
+ if(ds.length&&!confirm('Убрать «'+t.title+'» вместе с вложенными ('+ds.length+')? Это попадёт на сервер после «Загрузить».'))return;
+ [t].concat(ds).forEach(x=>DEL.add(x.id));
+ DELR.add(t.id);
+ render();
+}
 
 /* ---------- панель на графике ---------- */
 function paint(){
  resetIfOtherProject();
  document.querySelectorAll('.plbar').forEach(x=>x.remove());
+ document.querySelectorAll('#ganttRoot .plk,#ganttRoot .pldel').forEach(x=>x.remove());
  const b=document.querySelector('#ganttRoot .gtb b'),tb=b&&b.closest('.gtb');
  if(!tb||!isAll()||!canPlan()){return;}
- const n=[...DR.values()].filter(d=>changed(d)||d.amt!==undefined).length;
+ const n=nChanges();
  const sp=document.createElement('span');
  sp.className='plbar';
- if(!PL.on)sp.innerHTML='<button type="button" data-pl="on" title="Правки сроков, связей и сумм копятся в черновике и отправляются одной кнопкой">Планирование'+(n?' ('+n+')':'')+'</button>';
- else sp.innerHTML='<button type="button" class="primary" data-pl="push"'+(n?'':' disabled')+'>Загрузить'+(n?' ('+n+')':'')+'</button><button type="button" data-pl="reset"'+(n?'':' disabled')+'>Отменить</button><button type="button" data-pl="off">Выйти</button><small>Тяните полосу или край, нажмите этап: сроки, связи, сумма. Пока не нажата «Загрузить», на сервер ничего не уходит.</small>';
+ if(!PL.on)sp.innerHTML='<button type="button" data-pl="on" title="Сроки, связи, суммы и удаление этапов копятся в черновике и отправляются одной кнопкой">Планирование'+(n?' ('+n+')':'')+'</button>';
+ else sp.innerHTML='<button type="button" class="primary" data-pl="push"'+(n?'':' disabled')+'>Загрузить'+(n?' ('+n+')':'')+'</button><button type="button" data-pl="reset"'+(n?'':' disabled')+'>Отменить</button>'+(DELR.size?'<button type="button" data-pl="undel">Вернуть удалённые ('+DELR.size+')</button>':'')+'<button type="button" data-pl="off">Выйти</button><small>Тяните полосу и край, кружок у полосы на другую строку: связь, ✕: убрать этап, нажатие: сроки и сумма. Пока не нажата «Загрузить», на сервер ничего не уходит.</small>';
  tb.appendChild(sp);
- if(PL.on){
-  document.querySelectorAll('#ganttRoot .gantt .bar[data-id]').forEach(bar=>{
-   if(role()!=='admin'&&role()!=='manager')return;
-   bar.dataset.pl='1';
-   const id=bar.dataset.id,d=DR.get(id);
-   bar.classList.toggle('pl-ch',!!(d&&(changed(d)||d.amt!==undefined)));
-   if(!bar.querySelector('.yh')&&parseFloat(bar.style.width)>14)['l','r'].forEach(s=>{const h=document.createElement('span');h.className='yh '+s;bar.appendChild(h);});
-  });
- }
+ const g=document.querySelector('#ganttRoot .gantt');
+ if(g)g.classList.toggle('pl',PL.on);
+ if(!PL.on)return;
+ document.querySelectorAll('#ganttRoot .gantt .grow').forEach(row=>{
+  const bar=row.querySelector('.bar[data-id]');
+  if(!bar)return;
+  bar.dataset.pl='1';
+  const id=bar.dataset.id,d=DR.get(id);
+  bar.classList.toggle('pl-ch',!!(d&&(changed(d)||d.amt!==undefined)));
+  if(!bar.querySelector('.yh')&&parseFloat(bar.style.width)>14)['l','r'].forEach(s=>{const h=document.createElement('span');h.className='yh '+s;bar.appendChild(h);});
+  const tr=bar.parentElement,l=parseFloat(bar.style.left)||0,w=parseFloat(bar.style.width)||0;
+  if(tr){
+   [['l',l-16],['r',l+w+4]].forEach(a=>{const k=document.createElement('span');k.className='plk';k.dataset.id=id;k.dataset.s=a[0];k.style.left=a[1]+'px';k.title=a[0]==='r'?'Потяните на этап, который идёт после этого':'Потяните на этап, после которого идёт этот';tr.appendChild(k);});
+  }
+  const lb=row.querySelector('.glabel');
+  if(lb){const x=document.createElement('button');x.type='button';x.className='pldel';x.dataset.del=id;x.title='Убрать этап';x.textContent='✕';lb.appendChild(x);}
+ });
 }
 const oRender=render;
 render=function(){
  resetIfOtherProject();
  applyDraft();
- const r=oRender.apply(this,arguments);
+ const full=state?state.tasks:null,hide=!!(full&&DEL.size);
+ if(hide)state.tasks=full.filter(t=>!DEL.has(t.id));
+ let r;
+ try{r=oRender.apply(this,arguments);}finally{if(hide)state.tasks=full;}
  try{paint();}catch(e){}
  return r;
 };
 
-/* ---------- перетаскивание ---------- */
+/* ---------- перетаскивание полос ---------- */
 function dayPx(){
  const bars=[...document.querySelectorAll('#ganttRoot .gantt .bar[data-id]')];
  for(const b of bars){
@@ -130,11 +172,21 @@ function dayPx(){
  }
  return 0;
 }
-let dg=null,noClick=0;
+let dg=null,noClick=0,lk=null;
 function tip(x,y,s){let t=document.getElementById('pltip');if(!t){t=document.createElement('div');t.id='pltip';document.body.appendChild(t);}t.textContent=s;t.style.left=(x+12)+'px';t.style.top=(y-30)+'px';}
 function untip(){const t=document.getElementById('pltip');if(t)t.remove();}
 document.addEventListener('pointerdown',e=>{
  if(!inPlan())return;
+ const dot=e.target&&e.target.closest?e.target.closest('.plk'):null;
+ if(dot){
+  e.preventDefault();e.stopPropagation();
+  const r=dot.getBoundingClientRect();
+  lk={id:dot.dataset.id,side:dot.dataset.s,x0:r.left+r.width/2,y0:r.top+r.height/2,hot:null,dot:dot};
+  dot.classList.add('on');
+  try{dot.setPointerCapture(e.pointerId);}catch(x){}
+  drawLink(e.clientX,e.clientY,false);
+  return;
+ }
  const b=e.target&&e.target.closest?e.target.closest('.bar[data-pl]'):null;
  if(!b)return;
  const t=state.tasks.find(x=>x.id===b.dataset.id),px=dayPx();
@@ -143,7 +195,43 @@ document.addEventListener('pointerdown',e=>{
  dg={b:b,t:t,px:px,mode:h?(h.classList.contains('l')?'l':'r'):'m',x:e.clientX,l0:parseFloat(b.style.left),w0:parseFloat(b.style.width),moved:false,ns:t.start,ne:t.end};
  try{b.setPointerCapture(e.pointerId);}catch(x){}
 },true);
+function drawLink(x,y,ok){
+ let s=document.getElementById('pllk');
+ if(!s){s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.id='pllk';document.body.appendChild(s);}
+ s.innerHTML='<line x1="'+lk.x0+'" y1="'+lk.y0+'" x2="'+x+'" y2="'+y+'" stroke="'+(ok?'#2a9d8f':'#9b6bd3')+'" stroke-width="3" stroke-dasharray="'+(ok?'':'6 4')+'" stroke-linecap="round"/><circle cx="'+x+'" cy="'+y+'" r="5" fill="'+(ok?'#2a9d8f':'#9b6bd3')+'"/>';
+}
+function endLink(){
+ const s=document.getElementById('pllk');if(s)s.remove();
+ document.querySelectorAll('.pl-hot,.pl-bad').forEach(r=>r.classList.remove('pl-hot','pl-bad'));
+ if(lk&&lk.dot)lk.dot.classList.remove('on');
+}
+function hitRow(x,y){
+ const els=document.elementsFromPoint?document.elementsFromPoint(x,y):[];
+ for(const el of els){
+  const row=el.closest?el.closest('#ganttRoot .grow'):null;
+  if(row){const b=row.querySelector('.bar[data-id]');if(b)return {row:row,bar:b};}
+ }
+ return null;
+}
 document.addEventListener('pointermove',e=>{
+ if(lk){
+  const h=hitRow(e.clientX,e.clientY);
+  document.querySelectorAll('.pl-hot,.pl-bad').forEach(r=>r.classList.remove('pl-hot','pl-bad'));
+  lk.hot=null;
+  let x=e.clientX,y=e.clientY,ok=false;
+  if(h&&h.bar.dataset.id!==lk.id){
+   const src=lk.side==='r'?lk.id:h.bar.dataset.id,tgt=lk.side==='r'?h.bar.dataset.id:lk.id;
+   ok=linkOk(src,tgt);
+   h.row.classList.add(ok?'pl-hot':'pl-bad');
+   if(ok){
+    lk.hot={src:src,tgt:tgt};
+    const r=h.bar.getBoundingClientRect();
+    x=lk.side==='r'?r.left:r.right;y=r.top+r.height/2;
+   }
+  }
+  drawLink(x,y,ok);
+  return;
+ }
  if(!dg)return;
  const dx=e.clientX-dg.x;
  if(Math.abs(dx)>4)dg.moved=true;
@@ -160,6 +248,11 @@ document.addEventListener('pointermove',e=>{
  tip(e.clientX,e.clientY,ruD(ns)+' — '+ruD(ne));
 },true);
 document.addEventListener('pointerup',()=>{
+ if(lk){
+  const x=lk;lk=null;endLink();noClick=Date.now()+400;
+  if(x.hot)toggleLink(x.hot.src,x.hot.tgt);
+  return;
+ }
  if(!dg)return;
  const x=dg;dg=null;untip();
  if(!x.moved)return;
@@ -171,7 +264,10 @@ document.addEventListener('pointerup',()=>{
  }
  render();
 },true);
-document.addEventListener('pointercancel',()=>{if(dg){dg=null;untip();render();}},true);
+document.addEventListener('pointercancel',()=>{
+ if(lk){lk=null;endLink();return;}
+ if(dg){dg=null;untip();render();}
+},true);
 
 /* ---------- окно этапа ---------- */
 const sgetP=pid=>D.fcall('supplyGet',{projectId:pid},60000);
@@ -213,18 +309,22 @@ async function openSheet(id){
 window.addEventListener('click',e=>{
  const t=e.target;
  if(!t||!t.closest)return;
+ const del=t.closest('.pldel');
+ if(del&&inPlan()){e.stopImmediatePropagation();e.preventDefault();markDelete(del.dataset.del);return;}
+ if(t.closest('.plk')){e.stopImmediatePropagation();e.preventDefault();return;}
  const pb=t.closest('[data-pl]');
  if(pb&&pb.dataset.pl!=='1'){
   e.stopImmediatePropagation();e.preventDefault();
   const a=pb.dataset.pl;
   if(a==='on'){PL.on=true;render();}
   else if(a==='off'){
-   const n=DR.size;
+   const n=nChanges();
    if(n&&!confirm('В черновике есть несохранённые правки ('+n+'). Выйти и сбросить их?'))return;
-   if(n){DR.clear();reload().then(()=>render()).catch(()=>render());}
+   if(n){resetAll();reload().then(()=>render()).catch(()=>render());}
    PL.on=false;render();
   }
-  else if(a==='reset'){if(confirm('Сбросить все правки черновика?')){DR.clear();reload().then(()=>render()).catch(()=>render());}}
+  else if(a==='reset'){if(confirm('Сбросить все правки черновика?')){resetAll();reload().then(()=>render()).catch(()=>render());}}
+  else if(a==='undel'){DEL.clear();DELR.clear();render();}
   else if(a==='push')pushAll();
   return;
  }
@@ -255,17 +355,18 @@ function groupOfStage(t,ts){
 }
 async function pushAll(){
  if(!canPlan()){toast('Загружать правки могут админ и руководитель');return;}
- const items=[...DR.entries()].map(([id,d])=>({id:id,d:d,t:state.tasks.find(x=>x.id===id)})).filter(x=>x.t);
+ const items=[...DR.entries()].filter(([id])=>!DEL.has(id)).map(([id,d])=>({id:id,d:d,t:state.tasks.find(x=>x.id===id)})).filter(x=>x.t);
  const upd=items.filter(x=>changed(x.d)),amts=items.filter(x=>x.d.amt!==undefined&&!x.t.parentId);
- if(!upd.length&&!amts.length)return;
- if(!confirm('Загрузить на сервер: изменений сроков и связей — '+upd.length+', сумм — '+amts.length+'?'))return;
+ const dels=[...DELR].map(id=>state.tasks.find(x=>x.id===id)).filter(Boolean);
+ if(!upd.length&&!amts.length&&!dels.length)return;
+ if(!confirm('Загрузить на сервер: изменений сроков и связей — '+upd.length+', сумм — '+amts.length+', удалить этапов — '+dels.length+' (вместе с вложенными: '+DEL.size+')?'))return;
  const depth=t=>{let n=0,c=t;while(c&&c.parentId&&n<8){c=state.tasks.find(x=>x.id===c.parentId);n++;}return n;};
  upd.sort((a,b)=>String(a.d.f.start).localeCompare(String(b.d.f.start))||depth(a.t)-depth(b.t));
- const total=upd.length+(amts.length?1:0);let done=0;const errs=[];
- const pid=upd.length?upd[0].t.projectId:amts[0].t.projectId;
+ const total=upd.length+(amts.length?1:0)+dels.length;let done=0;const errs=[];
+ const pid=(upd[0]||amts[0]||{t:dels[0]}).t.projectId;
  for(const u of upd){
   panel('Загружаю '+(done+1)+' из '+total+': '+u.t.title,done/total*100);
-  const pl={id:u.id,start:u.d.f.start,end:u.d.f.end,deps:u.d.f.deps,lag:u.d.f.lag};
+  const pl={id:u.id,start:u.d.f.start,end:u.d.f.end,deps:u.d.f.deps.filter(i=>!DEL.has(i)),lag:u.d.f.lag};
   let ok=false,last='';
   for(let k=0;k<2&&!ok;k++){
    try{
@@ -295,13 +396,27 @@ async function pushAll(){
   }catch(e){errs.push('суммы: '+msg(e));}
   done++;
  }
- DR.clear();
+ for(const x of dels){
+  panel('Убираю '+(done+1)+' из '+total+': '+x.title,done/total*100);
+  let ok=false,last='';
+  for(let k=0;k<2&&!ok;k++){
+   try{
+    const t=state.tasks.find(z=>z.id===x.id);
+    await call('taskDelete',{id:x.id,version:t?t.version:x.version});
+    ok=true;
+   }catch(e){last=msg(e);if(k===0){try{await reload();}catch(y){}}}
+  }
+  if(!ok)errs.push('удаление «'+x.title+'»: '+last);
+  done++;
+ }
+ resetAll();
+ PL.on=false;
  panel('Обновляю график…',100);
  try{await reload();}catch(e){}
  try{if(typeof window.fzReload==='function')await window.fzReload();}catch(e){}
  unpanel();
  try{render();}catch(e){}
  if(errs.length)toast('Загружено с ошибками: '+errs.join('; '));
- else toast('Готово: правки загружены');
+ else toast('Готово: всё сохранено, график работает в обычном режиме');
 }
 })();
