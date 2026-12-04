@@ -1,0 +1,71 @@
+'use strict';
+/* «Мои задачи» и графики: неделя и месяц на всю ширину, подписи месяцев не наползают друг на друга.
+   Подпись месяца подбирается по ширине его участка: «ноябрь 2026», «ноябрь», «ноя» или пусто (полное название в подсказке). */
+(function(){
+if(typeof document==='undefined'||typeof render==='undefined'||typeof state==='undefined')return;
+const WD=['вс','пн','вт','ср','чт','пт','сб'];
+const st=document.createElement('style');
+st.textContent='.gantt .gmon{box-sizing:border-box;overflow:hidden;text-overflow:clip;white-space:nowrap}';
+document.head.appendChild(st);
+const px=v=>{const n=parseFloat(v);return isFinite(n)?n:null;};
+const dow=d=>new Date(d+'T00:00:00Z').getUTCDay();
+function fitOne(g){
+ if(g.dataset.gfit)return;
+ const sc=g.closest('.gantt-scroll'),minD=g.dataset.min,old=Number(g.dataset.day)||0;
+ if(!sc||!minD||!old||!sc.clientWidth)return;
+ g.dataset.gfit='1';
+ const lab=g.querySelector('.glabel'),tr=g.querySelector('.ghead .track');
+ if(!lab||!tr)return;
+ const lw=lab.offsetWidth||230,w0=px(tr.style.width),n=Math.round(w0/old);
+ if(!n)return;
+ let nd=Math.floor((sc.clientWidth-lw-2)/n);
+ nd=Math.min(nd,Math.max(old,150));
+ if(nd<=old+1)return;
+ const f=nd/old;
+ g.querySelectorAll('.day').forEach(el=>{
+  const l=px(el.style.left);
+  if(l===null)return;
+  const i=Math.round(l/old),d=(function(){const t=Date.parse(minD+'T00:00:00Z')+i*864e5;return new Date(t).toISOString().slice(0,10);})();
+  const first=el.innerHTML.split('<br>')[0];
+  el.style.left=(l*f)+'px';
+  el.style.width=nd+'px';
+  if(nd>=40)el.innerHTML=first+'<br>'+WD[dow(d)];
+ });
+ g.querySelectorAll('.gmon,.bar,.hl').forEach(el=>{
+  const l=px(el.style.left),w=px(el.style.width);
+  if(l!==null)el.style.left=(l*f)+'px';
+  if(w!==null)el.style.width=(w*f)+'px';
+ });
+ g.querySelectorAll('.holl').forEach(el=>{const w=px(el.style.width);if(w!==null)el.style.width=(w*f)+'px';});
+ g.querySelectorAll('.track').forEach(el=>{const w=px(el.style.width);if(w!==null)el.style.width=(w*f)+'px';});
+ g.querySelectorAll('.todayline').forEach(el=>{const l=px(el.style.left);if(l!==null)el.style.left=(lw+(l-lw)*f)+'px';});
+ g.style.width=(lw+n*nd)+'px';
+ g.dataset.day=String(nd);
+}
+function fixMonths(){
+ document.querySelectorAll('.gantt .ghead .track').forEach(tr=>{
+  const ms=[...tr.querySelectorAll('.gmon')].sort((a,b)=>(px(a.style.left)||0)-(px(b.style.left)||0));
+  const end=px(tr.style.width)||tr.offsetWidth;
+  ms.forEach((m,i)=>{
+   if(!m.dataset.full)m.dataset.full=m.textContent.trim();
+   const full=m.dataset.full,mm=/^(\S+)\s+(\d{4})$/.exec(full),name=mm?mm[1]:full;
+   const l=px(m.style.left)||0,nx=i+1<ms.length?(px(ms[i+1].style.left)||end):end,w=Math.max(0,nx-l);
+   m.style.width=w+'px';
+   let t='';
+   if(w>=full.length*7.4+10)t=full;
+   else if(w>=name.length*7.4+10)t=name;
+   else if(w>=34)t=name.slice(0,3);
+   if(m.textContent!==t)m.textContent=t;
+   m.title=full;
+  });
+ });
+}
+function run(){
+ try{document.querySelectorAll('.ppage .gantt[data-min]').forEach(fitOne);}catch(e){}
+ try{fixMonths();}catch(e){}
+}
+const oR=render;
+render=function(){const r=oR.apply(this,arguments);run();return r;};
+try{new MutationObserver(()=>{clearTimeout(run.__t);run.__t=setTimeout(run,80);}).observe(document.getElementById('content'),{childList:true,subtree:true});}catch(e){}
+run();
+})();
