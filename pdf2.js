@@ -1,16 +1,16 @@
 'use strict';
-/* Сохранение раздела «Строительно-монтажные работы» в PDF: крупное окно предпросмотра, названия разделов как в шапке раздела,
-   Гант сверху с линией и датой «Сегодня» (включается и отключается кнопкой), таблица с финансами (план, факт, разница, остаток).
-   Формат листа A4 или A3, ориентация книжная или альбомная, всё помещается на одном листе. Текст в предпросмотре можно править.
+/* Сохранение раздела «Строительно-монтажные работы» в PDF: крупное окно, сверху настройки, снизу в ширину окна предпросмотр листа.
+   Названия разделов берутся из шапки раздела на экране, Гант сверху с линией и плашкой «Сегодня — дата сохранения» (включается кнопкой),
+   таблица с финансами (план, оплачено, разница, остаток). Формат листа A4 или A3, ориентация книжная или альбомная, всё на одном листе.
    Шкала Ганта без наложений: дни, если помещаются (через 1, 2, 5 или 10), иначе месяцы, при больших объёмах кварталы или годы.
-   «Сохранить PDF» открывает печать браузера: выберите «Сохранить как PDF» (размер и ориентация уже заданы). */
+   Кнопка «Сохранить в PDF» раздела Стройка переименовывается (data-fzs=pdf2), чтобы старый обработчик её не перехватывал. */
 (function(){
 const D=window.DIO;
 if(!D||typeof state==='undefined'||typeof showForm==='undefined')return;
 const E=esc,CT='@дог:';
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){}return null;};
 const st=document.createElement('style');
-st.textContent='#pdfw{position:fixed;inset:0;z-index:2147483200;background:rgba(10,12,18,.55);display:flex;align-items:center;justify-content:center}#pdfw .in{width:min(1320px,98vw);height:95dvh;background:var(--panel);color:var(--ink);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.35)}#pdfw .h{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}#pdfw .h b{font-size:17px}#pdfw .h .sp{flex:1}#pdfw .b{display:flex;flex:1;min-height:0}#pdfw aside{width:270px;flex:none;overflow:auto;padding:12px 14px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:10px}#pdfw aside label{display:flex;flex-direction:column;gap:3px;font-size:13px;margin:0}#pdfw aside label.ck{flex-direction:row;align-items:flex-start;gap:6px}#pdfw aside button{min-height:36px}#pdfw aside .tg.on{background:var(--accent);color:#fff;border-color:var(--accent)}#pdfw aside .row2{display:flex;gap:6px}#pdfw aside .row2 button{flex:1;padding:4px 6px}#pdfw aside h4{margin:4px 0 0;font-size:13px}#pdfw .pv{flex:1;min-width:0;overflow:auto;background:#cfd3da;padding:14px}#pdfw .sheet{background:#fff;margin:0 auto;box-shadow:0 2px 14px rgba(0,0,0,.3);overflow:hidden;box-sizing:border-box}#pdfw #pdf_fit{width:1060px;transform-origin:0 0}@media(max-width:820px){#pdfw .b{flex-direction:column}#pdfw aside{width:auto;max-height:38%;border-right:0;border-bottom:1px solid var(--line)}}';
+st.textContent='#pdfw{position:fixed;inset:0;z-index:2147483200;background:rgba(10,12,18,.55);display:flex;align-items:center;justify-content:center}#pdfw .in{width:98vw;height:96dvh;background:var(--panel);color:var(--ink);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.35)}#pdfw .h{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}#pdfw .h b{font-size:17px}#pdfw .h .sp{flex:1}#pdfw .b{display:flex;flex-direction:column;flex:1;min-height:0}#pdfw aside{flex:none;max-height:38%;overflow:auto;padding:10px 14px;border-bottom:1px solid var(--line);display:flex;flex-direction:row;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}#pdfw aside .grp{display:flex;gap:6px;align-items:flex-end}#pdfw aside label{display:flex;flex-direction:column;gap:3px;font-size:13px;margin:0}#pdfw aside label.ck{flex-direction:row;align-items:center;gap:6px}#pdfw aside button{min-height:36px}#pdfw aside .tg.on{background:var(--accent);color:#fff;border-color:var(--accent)}#pdfw aside .row2{display:flex;gap:6px}#pdfw aside .row2 button{padding:4px 12px}#pdfw aside .secs{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}#pdfw aside .secs h4{margin:0;font-size:13px}#pdfw aside .notice{margin:0;font-size:12px}#pdfw .pv{flex:1;min-height:0;overflow:auto;background:#cfd3da;padding:14px}#pdfw .sheet{background:#fff;margin:0 auto;box-shadow:0 2px 14px rgba(0,0,0,.3);overflow:hidden;box-sizing:border-box}#pdfw #pdf_fit{width:1060px;transform-origin:0 0}';
 document.head.appendChild(st);
 const PGCSS='.pg{background:#fff;color:#111;font:12px/1.4 Arial,Helvetica,sans-serif;width:1060px;padding:0;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg h1{font-size:19px;margin:0 0 3px}.pg .sub{color:#555;margin-bottom:10px}.pg svg{width:100%;height:auto;display:block;margin:0 0 12px}.pg table{width:100%;border-collapse:collapse}.pg th,.pg td{border:1px solid #888;padding:4px 6px;text-align:left;vertical-align:top}.pg th{background:#eee}.pg td.r,.pg th.r{text-align:right;white-space:nowrap}.pg tr.g td{background:#dfe6ee;font-weight:bold}.pg tr.g small{display:block;font-weight:normal;color:#444}.pg tr.sb td{background:#eef1f5;font-weight:bold}.pg tfoot td{font-weight:bold;background:#f6f6f6}.pg .dv{color:#b3302a}.pg .dv.ok{color:#1f6b3d}';
 const MON=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
@@ -180,11 +180,11 @@ function ganttSvg(V){
  });
  o+='<line x1="'+LW+'" y1="'+TOP+'" x2="'+LW+'" y2="'+H+'" stroke="#999"/>';
  if(td>=min&&td<=max){
-  const x=X(td)+px/2,bx=Math.min(Math.max(x-47,LW),W-96);
-  o+='<line x1="'+x+'" y1="'+(TOP-3)+'" x2="'+x+'" y2="'+H+'" stroke="#d92b2b" stroke-width="1.6"/><rect x="'+bx+'" y="1" width="94" height="13" rx="3" fill="#d92b2b"/><text x="'+(bx+47)+'" y="11" font-size="9" fill="#fff" text-anchor="middle" font-weight="bold">Сегодня '+ruD(td)+'</text>';
+  const x=X(td)+px/2,bw=210,bx=Math.min(Math.max(x-bw/2,LW),W-bw-2);
+  o+='<line x1="'+x+'" y1="'+(TOP-3)+'" x2="'+x+'" y2="'+H+'" stroke="#d92b2b" stroke-width="1.6"/><rect x="'+bx+'" y="1" width="'+bw+'" height="13" rx="3" fill="#d92b2b"/><text x="'+(bx+bw/2)+'" y="11" font-size="9" fill="#fff" text-anchor="middle" font-weight="bold">Сегодня — дата сохранения '+ruD(td)+'</text>';
  }
  o+='</svg>';
- if(outside)o+='<div class="sub">Сегодня '+ruD(td)+' вне выбранного периода.</div>';
+ if(outside)o+='<div class="sub">Сегодня — дата сохранения '+ruD(td)+' вне выбранного периода.</div>';
  return o;
 }
 function tableHtml(V){
@@ -233,7 +233,7 @@ function side(){
  const a=document.getElementById('pdf_side');
  if(!a)return;
  const seg=(k,v,t)=>'<button type="button" class="tg '+(PP[k]===v?'on':'')+'" data-ppv="'+k+':'+v+'">'+t+'</button>';
- a.innerHTML='<div class="row2">'+seg('paper','A4','A4')+seg('paper','A3','A3')+'</div><div class="row2">'+seg('orient','land','Горизонтально')+seg('orient','port','Вертикально')+'</div><p class="notice" id="pdf_sc"></p><button type="button" class="tg '+(PP.gantt?'on':'')+'" data-pp="gantt">Гант сверху: '+(PP.gantt?'включён':'отключён')+'</button><button type="button" class="tg '+(PP.fin?'on':'')+'" data-pp="fin">Финансы: '+(PP.fin?'включены':'отключены')+'</button><label>Период<select id="pp_per"><option value="all"'+(PP.per==='all'?' selected':'')+'>Весь период</option><option value="year"'+(PP.per==='year'?' selected':'')+'>Текущий год</option><option value="custom"'+(PP.per==='custom'?' selected':'')+'>Свои даты</option></select></label>'+(PP.per==='custom'?'<label>С<input id="pp_from" type="date" value="'+E(PP.from)+'"></label><label>По<input id="pp_to" type="date" value="'+E(PP.to)+'"></label>':'')+'<h4>Разделы</h4>'+PP.secs.map(s=>'<label class="ck"><input type="checkbox" data-ppsec="'+s.i+'" '+(PP.off.has(s.i)?'':'checked')+'><span>'+E(s.title)+'</span></label>').join('')+'<p class="notice">Всё помещается на одном листе. Текст в предпросмотре можно править; при смене разделов, периода, финансов или Ганта предпросмотр строится заново.</p>';
+ a.innerHTML='<div class="grp"><div class="row2">'+seg('paper','A4','A4')+seg('paper','A3','A3')+'</div></div><div class="grp"><div class="row2">'+seg('orient','land','Горизонтально')+seg('orient','port','Вертикально')+'</div></div><div class="grp"><button type="button" class="tg '+(PP.gantt?'on':'')+'" data-pp="gantt">Гант сверху: '+(PP.gantt?'включён':'отключён')+'</button><button type="button" class="tg '+(PP.fin?'on':'')+'" data-pp="fin">Финансы: '+(PP.fin?'включены':'отключены')+'</button></div><div class="grp"><label>Период<select id="pp_per"><option value="all"'+(PP.per==='all'?' selected':'')+'>Весь период</option><option value="year"'+(PP.per==='year'?' selected':'')+'>Текущий год</option><option value="custom"'+(PP.per==='custom'?' selected':'')+'>Свои даты</option></select></label>'+(PP.per==='custom'?'<label>С<input id="pp_from" type="date" value="'+E(PP.from)+'"></label><label>По<input id="pp_to" type="date" value="'+E(PP.to)+'"></label>':'')+'</div><div class="grp"><p class="notice" id="pdf_sc"></p></div><div class="secs"><h4>Разделы:</h4>'+PP.secs.map(s=>'<label class="ck"><input type="checkbox" data-ppsec="'+s.i+'" '+(PP.off.has(s.i)?'':'checked')+'><span>'+E(s.title)+'</span></label>').join('')+'</div>';
 }
 function build(){
  const pv=document.getElementById('pdf_pv');
@@ -272,10 +272,15 @@ function savePdf(){
  doc.close();
  setTimeout(()=>{try{win.focus();win.print();}catch(e){toast('Не удалось открыть печать: '+msg(e));}setTimeout(()=>f.remove(),120000);},500);
 }
+function relabel(){
+ document.querySelectorAll('[data-fzs="pdf"]').forEach(b=>b.setAttribute('data-fzs','pdf2'));
+}
+try{new MutationObserver(relabel).observe(document.body,{childList:true,subtree:true});}catch(e){}
+relabel();
 window.addEventListener('click',e=>{
  const t=e.target;
  if(!t||!t.closest)return;
- const b=t.closest('[data-fzs="pdf"]');
+ const b=t.closest('[data-fzs="pdf2"],[data-fzs="pdf"]');
  if(b){e.stopImmediatePropagation();e.preventDefault();openPdf();return;}
  const pb=t.closest('#pdfw [data-pp]');
  if(pb){
