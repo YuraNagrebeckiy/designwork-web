@@ -1,14 +1,26 @@
 'use strict';
-/* «Мои задачи» и графики: неделя и месяц на всю ширину, подписи месяцев не наползают друг на друга.
+/* «Мои задачи» и графики: неделя и месяц на всю ширину, подписи месяцев не наползают друг на друга,
+   галочка выполнения стоит на своей задаче, связи двигаются вместе с полосами при смене ширины колонки названий,
+   пояснения к задачам показываются и в карточках «Моих задач».
    Подпись месяца подбирается по ширине его участка: «ноябрь 2026», «ноябрь», «ноя» или пусто (полное название в подсказке). */
 (function(){
 if(typeof document==='undefined'||typeof render==='undefined'||typeof state==='undefined')return;
 const WD=['вс','пн','вт','ср','чт','пт','сб'];
+const NL=String.fromCharCode(10);
 const st=document.createElement('style');
-st.textContent='.gantt .gmon{box-sizing:border-box;overflow:hidden;text-overflow:clip;white-space:nowrap}';
+st.textContent='.gantt .gmon{box-sizing:border-box;overflow:hidden;text-overflow:clip;white-space:nowrap}.ppage .card .tnote{margin:6px 0 0}';
 document.head.appendChild(st);
 const px=v=>{const n=parseFloat(v);return isFinite(n)?n:null;};
 const dow=d=>new Date(d+'T00:00:00Z').getUTCDay();
+function syncChecks(g){
+ g.querySelectorAll('.bar').forEach(b=>{
+  const n=b.nextElementSibling;
+  if(n&&n.classList&&n.classList.contains('dchk')){
+   const l=px(b.style.left);
+   if(l!==null)n.style.left=(l+5)+'px';
+  }
+ });
+}
 function fitOne(g){
  if(g.dataset.gfit)return;
  const sc=g.closest('.gantt-scroll'),minD=g.dataset.min,old=Number(g.dataset.day)||0;
@@ -41,6 +53,7 @@ function fitOne(g){
  g.querySelectorAll('.todayline').forEach(el=>{const l=px(el.style.left);if(l!==null)el.style.left=(lw+(l-lw)*f)+'px';});
  g.style.width=(lw+n*nd)+'px';
  g.dataset.day=String(nd);
+ syncChecks(g);
 }
 function fixMonths(){
  document.querySelectorAll('.gantt .ghead .track').forEach(tr=>{
@@ -48,7 +61,7 @@ function fixMonths(){
   const end=px(tr.style.width)||tr.offsetWidth;
   ms.forEach((m,i)=>{
    if(!m.dataset.full)m.dataset.full=m.textContent.trim();
-   const full=m.dataset.full,mm=/^(\S+)\s+(\d{4})$/.exec(full),name=mm?mm[1]:full;
+   const full=m.dataset.full,sp=full.lastIndexOf(' '),name=(sp>0&&/^[0-9]{4}$/.test(full.slice(sp+1)))?full.slice(0,sp):full;
    const l=px(m.style.left)||0,nx=i+1<ms.length?(px(ms[i+1].style.left)||end):end,w=Math.max(0,nx-l);
    m.style.width=w+'px';
    let t='';
@@ -60,9 +73,49 @@ function fixMonths(){
   });
  });
 }
+function syncLinks(){
+ document.querySelectorAll('.mygantt .gantt').forEach(g=>{
+  const svg=g.querySelector('svg.mylinks'),b=g.querySelector('.bar');
+  if(!svg||!b)return;
+  const cur=b.getBoundingClientRect().left-g.getBoundingClientRect().left;
+  if(svg.__gb===undefined){svg.__gb=cur;return;}
+  const dx=Math.round((cur-svg.__gb)*10)/10;
+  const v=dx?'translateX('+dx+'px)':'';
+  if(svg.style.transform!==v)svg.style.transform=v;
+ });
+}
+let sq=0;
+function schedSync(){
+ if(sq)return;
+ sq=requestAnimationFrame(()=>{sq=0;try{syncLinks();}catch(e){}});
+}
+['pointermove','pointerup','mouseup','touchmove','touchend'].forEach(n=>document.addEventListener(n,schedSync,true));
+setInterval(()=>{try{syncLinks();}catch(e){}},500);
+function noteText(t){
+ return String(t.note||'').split(NL).filter(l=>l.indexOf('Начало: ')!==0&&l.indexOf('Слот: ')!==0&&l.indexOf('☐ ')!==0).join(NL).trim();
+}
+function notes(){
+ if(!state||!state.tasks)return;
+ const by=new Map(state.tasks.map(t=>[t.id,t]));
+ document.querySelectorAll('.ppage .card[data-drag]').forEach(c=>{
+  if(c.querySelector('.tnote'))return;
+  const t=by.get(c.dataset.drag);
+  if(!t)return;
+  const tx=noteText(t);
+  if(!tx)return;
+  const p=document.createElement('p');
+  p.className='tnote';
+  p.textContent=tx;
+  p.addEventListener('click',()=>p.classList.toggle('open'));
+  const a=c.querySelector('.actions');
+  if(a)c.insertBefore(p,a);else c.appendChild(p);
+ });
+}
 function run(){
- try{document.querySelectorAll('.ppage .gantt[data-min]').forEach(fitOne);}catch(e){}
+ try{document.querySelectorAll('.ppage .gantt[data-min]').forEach(g=>{fitOne(g);if(g.dataset.gfit)syncChecks(g);});}catch(e){}
  try{fixMonths();}catch(e){}
+ try{notes();}catch(e){}
+ try{syncLinks();}catch(e){}
 }
 const oR=render;
 render=function(){const r=oR.apply(this,arguments);run();return r;};
