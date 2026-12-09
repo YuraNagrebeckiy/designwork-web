@@ -1,6 +1,7 @@
 'use strict';
 /* «Мои задачи» и графики: неделя и месяц на всю ширину, подписи месяцев не наползают друг на друга,
    галочка выполнения стоит на своей задаче, связи двигаются вместе с полосами при смене ширины колонки названий,
+   при этом ширина графика, линия «сегодня» и сетка выходных пересчитываются (дни не обрезаются),
    пояснения к задачам показываются и в карточках «Моих задач».
    Подпись месяца подбирается по ширине его участка: «ноябрь 2026», «ноябрь», «ноя» или пусто (полное название в подсказке). */
 (function(){
@@ -53,7 +54,29 @@ function fitOne(g){
  g.querySelectorAll('.todayline').forEach(el=>{const l=px(el.style.left);if(l!==null)el.style.left=(lw+(l-lw)*f)+'px';});
  g.style.width=(lw+n*nd)+'px';
  g.dataset.day=String(nd);
+ g.__lw=lw;
  syncChecks(g);
+}
+function syncWidth(){
+ document.querySelectorAll('.ppage .gantt[data-min]').forEach(g=>{
+  const lab=g.querySelector('.glabel'),tr=g.querySelector('.ghead .track');
+  if(!lab||!tr)return;
+  const lw=Math.round(lab.getBoundingClientRect().width),tw=px(tr.style.width);
+  if(!lw||tw===null)return;
+  if(g.__lw===undefined){g.__lw=lw;return;}
+  if(Math.abs(lw-g.__lw)<1)return;
+  const old=g.__lw;
+  g.__lw=lw;
+  g.style.width=(lw+tw)+'px';
+  const nd=Number(g.dataset.day)||0,minD=g.dataset.min;
+  g.querySelectorAll('.todayline').forEach(el=>{
+   if(nd&&minD&&typeof days==='function')el.style.left=(lw+days(minD,today())*nd)+'px';
+  });
+  g.querySelectorAll('.holl').forEach(el=>{
+   const l=px(el.style.left);
+   if(l!==null&&Math.abs(l-old)<=1)el.style.left=lw+'px';
+  });
+ });
 }
 function fixMonths(){
  document.querySelectorAll('.gantt .ghead .track').forEach(tr=>{
@@ -84,13 +107,17 @@ function syncLinks(){
   if(svg.style.transform!==v)svg.style.transform=v;
  });
 }
+function syncAll(){
+ try{syncWidth();}catch(e){}
+ try{syncLinks();}catch(e){}
+}
 let sq=0;
 function schedSync(){
  if(sq)return;
- sq=requestAnimationFrame(()=>{sq=0;try{syncLinks();}catch(e){}});
+ sq=requestAnimationFrame(()=>{sq=0;syncAll();});
 }
 ['pointermove','pointerup','mouseup','touchmove','touchend'].forEach(n=>document.addEventListener(n,schedSync,true));
-setInterval(()=>{try{syncLinks();}catch(e){}},500);
+setInterval(syncAll,400);
 function noteText(t){
  return String(t.note||'').split(NL).filter(l=>l.indexOf('Начало: ')!==0&&l.indexOf('Слот: ')!==0&&l.indexOf('☐ ')!==0).join(NL).trim();
 }
@@ -115,7 +142,7 @@ function run(){
  try{document.querySelectorAll('.ppage .gantt[data-min]').forEach(g=>{fitOne(g);if(g.dataset.gfit)syncChecks(g);});}catch(e){}
  try{fixMonths();}catch(e){}
  try{notes();}catch(e){}
- try{syncLinks();}catch(e){}
+ syncAll();
 }
 const oR=render;
 render=function(){const r=oR.apply(this,arguments);run();return r;};
