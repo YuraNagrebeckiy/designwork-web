@@ -89,7 +89,7 @@ function collect(){
   return {i:i,g:g,c:c,P:P,title:title};
  });
 }
-const PP={fin:LS('dwPdfFin')!=='0',gantt:LS('dwPdfGantt')!=='0',paper:LS('dwPdfPaper')==='A3'?'A3':'A4',orient:LS('dwPdfOr')==='port'?'port':'land',per:'all',from:'',to:'',off:new Set(),secs:[]};
+const PP={fin:LS('dwPdfFin')!=='0',gantt:LS('dwPdfGantt')!=='0',sub:LS('dwPdfSub')==='1',paper:LS('dwPdfPaper')==='A3'?'A3':'A4',orient:LS('dwPdfOr')==='port'?'port':'land',per:'all',from:'',to:'',off:new Set(),secs:[]};
 const stText=t=>t.status==='Готово'?'Выполнен':(t.status||'В работе');
 function period(){
  const y=today().slice(0,4);
@@ -122,7 +122,8 @@ function ganttSvg(V){
  const mw=px*30.4,mode=mw>=24?'m':(mw*3>=34?'q':'y');
  const HH=step?40:24,Y0=TOP+HH;
  const rowsL=[];
- V.forEach(x=>{rowsL.push({sec:x.s});x.rows.forEach(r=>rowsL.push({r:r}));});
+ const subs=(t,d)=>{(state.tasks||[]).filter(z=>z.parentId===t.id&&z.projectId===projectId).sort(cmp).forEach(z=>{rowsL.push({r:{t:z,sub:d,paid:false}});if(d<3)subs(z,d+1);});};
+ V.forEach(x=>{rowsL.push({sec:x.s});x.rows.forEach(r=>{rowsL.push({r:r});if(PP.sub)subs(r.t,1);});});
  const H=Y0+rowsL.length*RH+6;
  let o='<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" font-family="Arial,Helvetica,sans-serif"><defs><marker id="ga" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7a5cc0"/></marker></defs>';
  o+='<rect x="0" y="'+TOP+'" width="'+W+'" height="'+(H-TOP)+'" fill="#fff" stroke="#999"/><rect x="0" y="'+TOP+'" width="'+W+'" height="'+HH+'" fill="#eee" stroke="#999"/>';
@@ -163,7 +164,7 @@ function ganttSvg(V){
   }
   const r=it.r,t=r.t;
   ys.set(t.id,y+RH/2);
-  o+='<line x1="0" y1="'+(y+RH)+'" x2="'+W+'" y2="'+(y+RH)+'" stroke="#e5e5e5"/><text x="12" y="'+(y+13)+'" font-size="10" fill="#222">'+E(String(t.title).slice(0,50)+(String(t.title).length>50?'…':''))+'</text>';
+  o+='<line x1="0" y1="'+(y+RH)+'" x2="'+W+'" y2="'+(y+RH)+'" stroke="#e5e5e5"/><text x="'+(12+(r.sub||0)*10)+'" y="'+(y+13)+'" font-size="'+(r.sub?9:10)+'" fill="'+(r.sub?'#444':'#222')+'">'+E(String(t.title).slice(0,50)+(String(t.title).length>50?'…':''))+'</text>';
   const x1=X(String(t.start)),x2=Math.max(X(String(t.end))+px,x1+3);
   const col=t.status==='Готово'?'#2a9d8f':(t.status==='Пауза'?'#c9a227':'#5b6fd6');
   o+='<rect x="'+x1+'" y="'+(y+4)+'" width="'+Math.min(x2-x1,LW+TW-x1)+'" height="'+(RH-8)+'" rx="3" fill="'+col+'"/>';
@@ -233,7 +234,7 @@ function side(){
  const a=document.getElementById('pdf_side');
  if(!a)return;
  const seg=(k,v,t)=>'<button type="button" class="tg '+(PP[k]===v?'on':'')+'" data-ppv="'+k+':'+v+'">'+t+'</button>';
- a.innerHTML='<div class="grp"><div class="row2">'+seg('paper','A4','A4')+seg('paper','A3','A3')+'</div></div><div class="grp"><div class="row2">'+seg('orient','land','Горизонтально')+seg('orient','port','Вертикально')+'</div></div><div class="grp"><button type="button" class="tg '+(PP.gantt?'on':'')+'" data-pp="gantt">Гант сверху: '+(PP.gantt?'включён':'отключён')+'</button><button type="button" class="tg '+(PP.fin?'on':'')+'" data-pp="fin">Финансы: '+(PP.fin?'включены':'отключены')+'</button></div><div class="grp"><label>Период<select id="pp_per"><option value="all"'+(PP.per==='all'?' selected':'')+'>Весь период</option><option value="year"'+(PP.per==='year'?' selected':'')+'>Текущий год</option><option value="custom"'+(PP.per==='custom'?' selected':'')+'>Свои даты</option></select></label>'+(PP.per==='custom'?'<label>С<input id="pp_from" type="date" value="'+E(PP.from)+'"></label><label>По<input id="pp_to" type="date" value="'+E(PP.to)+'"></label>':'')+'</div><div class="grp"><p class="notice" id="pdf_sc"></p></div><div class="secs"><h4>Разделы:</h4>'+PP.secs.map(s=>'<label class="ck"><input type="checkbox" data-ppsec="'+s.i+'" '+(PP.off.has(s.i)?'':'checked')+'><span>'+E(s.title)+'</span></label>').join('')+'</div>';
+ a.innerHTML='<div class="grp"><div class="row2">'+seg('paper','A4','A4')+seg('paper','A3','A3')+'</div></div><div class="grp"><div class="row2">'+seg('orient','land','Горизонтально')+seg('orient','port','Вертикально')+'</div></div><div class="grp"><button type="button" class="tg '+(PP.gantt?'on':'')+'" data-pp="gantt">Гант сверху: '+(PP.gantt?'включён':'отключён')+'</button><button type="button" class="tg '+(PP.sub?'on':'')+'" data-pp="sub">Задачи и подзадачи на Ганте: '+(PP.sub?'показаны':'скрыты')+'</button><button type="button" class="tg '+(PP.fin?'on':'')+'" data-pp="fin">Финансы: '+(PP.fin?'включены':'отключены')+'</button></div><div class="grp"><label>Период<select id="pp_per"><option value="all"'+(PP.per==='all'?' selected':'')+'>Весь период</option><option value="year"'+(PP.per==='year'?' selected':'')+'>Текущий год</option><option value="custom"'+(PP.per==='custom'?' selected':'')+'>Свои даты</option></select></label>'+(PP.per==='custom'?'<label>С<input id="pp_from" type="date" value="'+E(PP.from)+'"></label><label>По<input id="pp_to" type="date" value="'+E(PP.to)+'"></label>':'')+'</div><div class="grp"><p class="notice" id="pdf_sc"></p></div><div class="secs"><h4>Разделы:</h4>'+PP.secs.map(s=>'<label class="ck"><input type="checkbox" data-ppsec="'+s.i+'" '+(PP.off.has(s.i)?'':'checked')+'><span>'+E(s.title)+'</span></label>').join('')+'</div>';
 }
 function build(){
  const pv=document.getElementById('pdf_pv');
@@ -288,6 +289,7 @@ window.addEventListener('click',e=>{
   if(a==='close'){const w=document.getElementById('pdfw');if(w)w.remove();}
   else if(a==='save')savePdf();
   else if(a==='gantt'){PP.gantt=!PP.gantt;LS('dwPdfGantt',PP.gantt?'1':'0');build();}
+  else if(a==='sub'){PP.sub=!PP.sub;LS('dwPdfSub',PP.sub?'1':'0');build();}
   else if(a==='fin'){PP.fin=!PP.fin;LS('dwPdfFin',PP.fin?'1':'0');build();}
   return;
  }
