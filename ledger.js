@@ -9,7 +9,7 @@ if(!D||typeof state==='undefined'||typeof render==='undefined'||typeof showForm=
 window.LEDGER_ON=true;
 const E=esc,CT='@дог:',MN=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 const st=document.createElement('style');
-st.textContent='.lgs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;font-size:13px;padding:6px 12px;border-radius:8px;background:rgba(196,69,61,.08);margin:4px 0}.lgs button{min-height:30px;padding:0 12px}.fzx2 .fzx-fin,.fzx3,.fzd,#finbox .fz-sum{display:none!important}label:has(#xp_paid),.formgrid:has(#xp_pd),#xp_info{display:none!important}.lg{margin:8px 0;font-size:13px;line-height:1.5}.lgt{width:100%;border-collapse:collapse;margin:4px 0}.lgt th,.lgt td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.lgt th:first-child,.lgt td:first-child{text-align:left}.lgt th{font-size:11px;font-weight:600;text-transform:uppercase;color:var(--muted)}.lgt tr.t td{font-weight:700;border-top:2px solid var(--line)}.lgo{color:#b57f1d;font-weight:600}.lgu{color:#c4453d;font-weight:600}.lgz{color:var(--muted)}.lgf{margin:6px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}.lg details{margin:6px 0}.lg summary{cursor:pointer;font-weight:600}.lgj{display:grid;grid-template-columns:92px 120px 130px minmax(0,1fr) auto;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}.lgj button{min-height:28px;padding:0 8px}.lgbar{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.lgm{display:grid;grid-template-columns:minmax(0,1fr) 54px 120px 120px;gap:6px;padding:3px 0;border-bottom:1px solid var(--line)}.lgm span:nth-child(n+2){text-align:right}@media(max-width:700px){.lgt{display:block;overflow-x:auto}.lgj{grid-template-columns:86px 1fr auto}.lgj span:nth-child(3),.lgj span:nth-child(4){grid-column:1/-1}}';
+st.textContent='.lgs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;font-size:13px;padding:6px 12px;border-radius:8px;background:rgba(196,69,61,.08);margin:4px 0}.lgs button{min-height:30px;padding:0 12px}.fzx2 .fzx-fin,.fzx3,.fzd,#finbox .fz-sum{display:none!important}label:has(#xp_paid),.formgrid:has(#xp_pd),#xp_info{display:none!important}.lg{margin:8px 0;font-size:13px;line-height:1.5}.lgt{width:100%;border-collapse:collapse;margin:4px 0}.lgt th,.lgt td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.lgt th:first-child,.lgt td:first-child{text-align:left}.lgt th{font-size:11px;font-weight:600;text-transform:uppercase;color:var(--muted)}.lgt tr.t td{font-weight:700;border-top:2px solid var(--line)}.lgo{color:#b57f1d;font-weight:600}.lgu{color:#c4453d;font-weight:600}.lgz{color:var(--muted)}.lgf{margin:6px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}.lg details{margin:6px 0}.lg summary{cursor:pointer;font-weight:600}.lgj{display:grid;grid-template-columns:92px 120px 130px minmax(0,1fr) auto;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}.lgj button{min-height:28px;padding:0 8px}.lgbar{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.lgm{display:grid;grid-template-columns:minmax(0,1fr) 54px 110px 110px;gap:6px;padding:3px 0;border-bottom:1px solid var(--line)}.lgm span:nth-child(n+2){text-align:right}#lgw{position:fixed;inset:0;z-index:2147483100;background:rgba(10,12,18,.55);display:flex;align-items:center;justify-content:center}#lgw .in{width:min(1020px,98vw);max-height:94dvh;background:#fff;color:#202633;border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.35)}html[data-theme=dark] #lgw .in{background:#20242d;color:#edf0f7}#lgw .h{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}#lgw .h b{flex:1;font-size:16px;min-width:0;overflow-wrap:anywhere}#lgw .bd{overflow:auto;padding:6px 14px 16px;-webkit-overflow-scrolling:touch}.lgtw{overflow-x:auto}@media(max-width:700px){#lgw .in{width:100vw;height:100dvh;max-height:none;border-radius:0}#lgw .bd{padding:4px 10px 20px}.lgt thead{display:none}.lgt,.lgt tbody{display:block}.lgt tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line)}.lgt tr.t{border-top:2px solid var(--line)}.lgt td{display:flex;justify-content:space-between;gap:6px;white-space:normal;border:0;padding:1px 0;text-align:right}.lgt td:first-child{grid-column:1/-1;font-weight:700;text-align:left}.lgt td[data-l]::before{content:attr(data-l);color:var(--muted);font-size:11px;text-align:left}.lgt tr.t td{border:0}.lgm{grid-template-columns:44px 1fr 1fr}.lgm span:first-child{grid-column:1/-1;font-weight:600}.lgm span:nth-child(n+2){text-align:right}.lgj{grid-template-columns:86px 1fr auto}.lgj span:nth-child(3),.lgj span:nth-child(4){grid-column:1/-1}.lgj span:nth-child(5){grid-column:3;grid-row:1}.lgj b{text-align:left}.lgbar button{flex:1 1 100%}.lgs{padding:6px 8px}}';
 document.head.appendChild(st);
 const num=v=>{const n=Number(String(v===null||v===undefined?'':v).split(' ').join('').split(',').join('.'));return isFinite(n)?n:0;};
 const norm=v=>{const t=String(v||'').split(' ').join('').split(',').join('.');return t===''?'':(isFinite(Number(t))?t:'');};
@@ -107,8 +107,8 @@ function block(g,c){
  const costC=M.base||sum(M.reg,r=>r.cost),costX=sum(M.xs,r=>r.cost);
  const doneC=sum(M.reg,r=>r.done),doneX=sum(M.xs,r=>r.done);
  const paidC=r2(J.filter(x=>x.j.k!=='x').reduce((s,x)=>s+x.a,0)),paidX=r2(J.filter(x=>x.j.k==='x').reduce((s,x)=>s+x.a,0));
- const row=(n,co,dn,pd,cl)=>'<tr'+(cl?' class="'+cl+'"':'')+'><td>'+n+'</td><td>'+money(co)+'</td><td>'+money(dn)+(co?' ('+Math.round(dn/co*100)+'%)':'')+'</td><td>'+money(pd)+'</td><td>'+balHtml(pd,dn)+'</td><td>'+money(r2(co-pd))+'</td></tr>';
- let h='<div class="lg"><table class="lgt"><thead><tr><th></th><th>Стоимость</th><th>Выполнено</th><th>Оплачено</th><th>Баланс</th><th>Осталось оплатить</th></tr></thead><tbody>'+row('Договор',costC,doneC,paidC)+(M.xs.length||paidX?row('Доп. соглашения',costX,doneX,paidX):'')+row('Итого',r2(costC+costX),r2(doneC+doneX),r2(paidC+paidX),'t')+'</tbody></table>';
+ const row=(n,co,dn,pd,cl)=>'<tr'+(cl?' class="'+cl+'"':'')+'><td>'+n+'</td><td data-l="Стоимость">'+money(co)+'</td><td data-l="Выполнено">'+money(dn)+(co?' ('+Math.round(dn/co*100)+'%)':'')+'</td><td data-l="Оплачено">'+money(pd)+'</td><td data-l="Баланс">'+balHtml(pd,dn)+'</td><td data-l="Осталось оплатить">'+money(r2(co-pd))+'</td></tr>';
+ let h='<div class="lg"><div class="lgtw"><table class="lgt"><thead><tr><th></th><th>Стоимость</th><th>Выполнено</th><th>Оплачено</th><th>Баланс</th><th>Осталось оплатить</th></tr></thead><tbody>'+row('Договор',costC,doneC,paidC)+(M.xs.length||paidX?row('Доп. соглашения',costX,doneX,paidX):'')+row('Итого',r2(costC+costX),r2(doneC+doneX),r2(paidC+paidX),'t')+'</tbody></table></div>';
  const t0=today(),t1=plus(t0,30),over=Math.max(0,r2(paidC+paidX-doneC-doneX));
  const up=M.all.filter(r=>r.cost>0&&r.pct<1&&r.t.start>=t0&&r.t.start<=t1).sort((a,b)=>cmp(a.t,b.t)),need=sum(up,r=>r.cost);
  h+='<div class="lgf"><b>План оплат на 30 дней (до '+ruD(t1)+'):</b> '+(up.length?'стартуют этапов: '+up.length+' на '+money(need)+'. Внесено сверх выполненного: '+money(over)+'. Нужно внести: <b>'+money(Math.max(0,r2(need-over)))+'</b>.<br><small>'+up.map(r=>E(r.t.title)+' — '+money(r.cost)+' (старт '+ruD(r.t.start)+')').join('; ')+'</small>':'новых этапов не стартует.')+'</div>';
@@ -168,11 +168,16 @@ async function refresh(pid){
 }
 const ctxOf=sid=>{const g=groupsNow().find(z=>z.ids.indexOf(sid)>=0),c=g&&contractFor(g);return c?{g:g,c:c}:null;};
 const fields={discount:'',partner:'',payDate:'',deliveryDate:'',fileUrl:''};
+function closeLedger(){const w=document.getElementById('lgw');if(w)w.remove();}
 function openLedger(sid){
  const cx=ctxOf(sid);
  if(!cx){toast('Сначала заполните шапку подрядчика: кнопка «✎ Данные»');return;}
  const s0=pdfSecs().find(z=>z.g.ids.indexOf(sid)>=0);
- showForm('<h2>Учёт оплат: '+E((s0&&s0.title)||cx.c.name||'подрядчик')+'</h2>'+block(cx.g,cx.c),async()=>{try{$('dialog').close();}catch(e){}});
+ let w=document.getElementById('lgw'),top=0;
+ if(!w){w=document.createElement('div');w.id='lgw';document.body.appendChild(w);}
+ else{const b=w.querySelector('.bd');if(b)top=b.scrollTop;}
+ w.innerHTML='<div class="in"><div class="h"><b>Учёт оплат: '+E((s0&&s0.title)||cx.c.name||'подрядчик')+'</b><button type="button" data-lg="close">Закрыть</button></div><div class="bd">'+block(cx.g,cx.c)+'</div></div>';
+ const b2=w.querySelector('.bd');if(b2&&top)b2.scrollTop=top;
 }
 function payForm(sid,id){
  const cx=ctxOf(sid);
@@ -239,6 +244,7 @@ document.addEventListener('click',e=>{
  if(!b)return;
  e.stopImmediatePropagation();e.preventDefault();
  const a=b.dataset.lg;
+ if(a==='close'){closeLedger();return;}
  if(a!=='open'&&!canEdit()){toast('Платежи вносят руководитель и менеджер');return;}
  if(a==='open')openLedger(b.dataset.sid);
  else if(a==='add')payForm(b.dataset.sid,'');
@@ -246,6 +252,8 @@ document.addEventListener('click',e=>{
  else if(a==='del')delPay(b.dataset.id,b.dataset.sid);
  else if(a==='mig')migrate(b.dataset.sid).catch(err=>toast('Не удалось перенести: '+msg(err)));
 },true);
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='lgw')closeLedger();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!(document.getElementById('dialog')&&document.getElementById('dialog').open))closeLedger();});
 /* ---------- PDF: таблица этапов с процентом и новой финансовой частью ---------- */
 function pdfSecs(){
  const bands=[...document.querySelectorAll('#content .fzg[data-sid]')];
