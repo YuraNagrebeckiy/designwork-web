@@ -9,7 +9,7 @@ if(!D||typeof state==='undefined'||typeof render==='undefined'||typeof showForm=
 window.LEDGER_ON=true;
 const E=esc,CT='@дог:',MN=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 const st=document.createElement('style');
-st.textContent='.fzg .fzg-s,.fzx2 .fzx-fin,.fzx3,.fzd,#finbox .fz-sum{display:none!important}label:has(#xp_paid),.formgrid:has(#xp_pd),#xp_info{display:none!important}.lg{margin:8px 0;font-size:13px;line-height:1.5}.lgt{width:100%;border-collapse:collapse;margin:4px 0}.lgt th,.lgt td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.lgt th:first-child,.lgt td:first-child{text-align:left}.lgt th{font-size:11px;font-weight:600;text-transform:uppercase;color:var(--muted)}.lgt tr.t td{font-weight:700;border-top:2px solid var(--line)}.lgo{color:#b57f1d;font-weight:600}.lgu{color:#c4453d;font-weight:600}.lgz{color:var(--muted)}.lgf{margin:6px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}.lg details{margin:6px 0}.lg summary{cursor:pointer;font-weight:600}.lgj{display:grid;grid-template-columns:92px 120px 130px minmax(0,1fr) auto;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}.lgj button{min-height:28px;padding:0 8px}.lgbar{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.lgm{display:grid;grid-template-columns:minmax(0,1fr) 54px 120px 120px;gap:6px;padding:3px 0;border-bottom:1px solid var(--line)}.lgm span:nth-child(n+2){text-align:right}@media(max-width:700px){.lgt{display:block;overflow-x:auto}.lgj{grid-template-columns:86px 1fr auto}.lgj span:nth-child(3),.lgj span:nth-child(4){grid-column:1/-1}}';
+st.textContent='.lgs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;font-size:13px;padding:6px 12px;border-radius:8px;background:rgba(196,69,61,.08);margin:4px 0}.lgs button{min-height:30px;padding:0 12px}.fzx2 .fzx-fin,.fzx3,.fzd,#finbox .fz-sum{display:none!important}label:has(#xp_paid),.formgrid:has(#xp_pd),#xp_info{display:none!important}.lg{margin:8px 0;font-size:13px;line-height:1.5}.lgt{width:100%;border-collapse:collapse;margin:4px 0}.lgt th,.lgt td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.lgt th:first-child,.lgt td:first-child{text-align:left}.lgt th{font-size:11px;font-weight:600;text-transform:uppercase;color:var(--muted)}.lgt tr.t td{font-weight:700;border-top:2px solid var(--line)}.lgo{color:#b57f1d;font-weight:600}.lgu{color:#c4453d;font-weight:600}.lgz{color:var(--muted)}.lgf{margin:6px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}.lg details{margin:6px 0}.lg summary{cursor:pointer;font-weight:600}.lgj{display:grid;grid-template-columns:92px 120px 130px minmax(0,1fr) auto;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}.lgj button{min-height:28px;padding:0 8px}.lgbar{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.lgm{display:grid;grid-template-columns:minmax(0,1fr) 54px 120px 120px;gap:6px;padding:3px 0;border-bottom:1px solid var(--line)}.lgm span:nth-child(n+2){text-align:right}@media(max-width:700px){.lgt{display:block;overflow-x:auto}.lgj{grid-template-columns:86px 1fr auto}.lgj span:nth-child(3),.lgj span:nth-child(4){grid-column:1/-1}}';
 document.head.appendChild(st);
 const num=v=>{const n=Number(String(v===null||v===undefined?'':v).split(' ').join('').split(',').join('.'));return isFinite(n)?n:0;};
 const norm=v=>{const t=String(v||'').split(' ').join('').split(',').join('.');return t===''?'':(isFinite(Number(t))?t:'');};
@@ -50,7 +50,7 @@ function contractFor(g){
   if(!alive(o)||o.title!=='@H')continue;
   const s=smap.get(o.stageId),t=s&&tmap.get(s.typeId);
   if(!t||String(t.title).indexOf(CT)!==0)continue;
-  if(g.ids.indexOf(jp(o.note).g)>=0)return {H:o,sum:o.amount||''};
+  {const j=jp(o.note);if(g.ids.indexOf(j.g)>=0)return {H:o,sum:o.amount||'',j:j,company:t.partner||'',signed:o.payDate||'',name:String(t.title).slice(CT.length)};}
  }
  return null;
 }
@@ -70,7 +70,7 @@ function pctOf(t,km){
 }
 function build(g,c){
  const km=kidsMap(),q=new Map();
- L.orders.filter(o=>alive(o)&&o.title==='@Q'&&o.stageId===c.H.stageId).forEach(o=>{const j=jp(o.note);if(j.t)q.set(j.t,{o:o,j:j});});
+ if(c)L.orders.filter(o=>alive(o)&&o.title==='@Q'&&o.stageId===c.H.stageId).forEach(o=>{const j=jp(o.note);if(j.t)q.set(j.t,{o:o,j:j});});
  const ts=(state.tasks||[]).filter(t=>t.projectId===projectId);
  let src;
  if(g.roots.length>1)src=g.roots;
@@ -80,11 +80,11 @@ function build(g,c){
  const reg=all.filter(r=>!r.x);
  reg.forEach((r,i)=>{r.role=reg.length===1?'full':(i===0?'adv':(i===reg.length-1?'fin':'mid'));});
  const am=r=>(r.q&&r.q.o.amount!==''&&r.q.o.amount!==undefined)?num(r.q.o.amount):0;
- const base=num(c.sum);
+ const base=c?num(c.sum):0;
  const pl=reg.filter(r=>r.role==='adv'||r.role==='mid').reduce((s,r)=>s+am(r),0);
  all.forEach(r=>{
   r.am=am(r);
-  r.cost=r.x?r.am:(r.role==='full'?base:(r.role==='fin'?(base?Math.max(0,r2(base-pl)):0):r.am));
+  r.cost=!c?0:r.x?r.am:(r.role==='full'?base:(r.role==='fin'?(base?Math.max(0,r2(base-pl)):0):r.am));
   r.pct=pctOf(r.t,km);
   r.done=r2(r.cost*r.pct);
  });
@@ -118,7 +118,7 @@ function block(g,c){
  if(ks.length)h+='<details><summary>План оплат по месяцам (по началу этапов)</summary>'+ks.map(k=>'<div class="lgm"><span>'+MN[Number(k.slice(5,7))-1]+' '+k.slice(0,4)+'</span><span></span><span></span><span>'+money(mm.get(k))+'</span></div>').join('')+'</details>';
  h+='<details><summary>Выполнение этапов</summary>'+M.all.filter(r=>r.cost>0).map(r=>'<div class="lgm"><span>'+(r.x?'Доп. ':'')+E(r.t.title)+'</span><span>'+Math.round(r.pct*100)+'%</span><span>'+money(r.cost)+'</span><span>'+money(r.done)+'</span></div>').join('')+'</details>';
  const lg=legacy(M,c).filter(x=>!(x.r.q.j.mg));
- h+='<details open><summary>Платежи клиента ('+J.length+')</summary>'+(J.length?J.map(x=>'<div class="lgj"><span>'+ruD(x.j.d)+'</span><b>'+money(x.a)+'</b><span>'+(x.j.k==='x'?'Доп. соглашение':'Договор')+'</span><span>'+E(x.j.c||'')+'</span>'+(ed?'<span><button type="button" data-lg="edit" data-id="'+E(x.o.id)+'" title="Изменить">✎</button> <button type="button" data-lg="del" data-id="'+E(x.o.id)+'" title="Удалить">✕</button></span>':'<span></span>')+'</div>').join(''):'<p class="notice">Платежей пока нет.</p>');
+ h+='<details open><summary>Платежи клиента ('+J.length+')</summary>'+(J.length?J.map(x=>'<div class="lgj"><span>'+ruD(x.j.d)+'</span><b>'+money(x.a)+'</b><span>'+(x.j.k==='x'?'Доп. соглашение':'Договор')+'</span><span>'+E(x.j.c||'')+'</span>'+(ed?'<span><button type="button" data-lg="edit" data-sid="'+E(g.ids[0])+'" data-id="'+E(x.o.id)+'" title="Изменить">✎</button> <button type="button" data-lg="del" data-sid="'+E(g.ids[0])+'" data-id="'+E(x.o.id)+'" title="Удалить">✕</button></span>':'<span></span>')+'</div>').join(''):'<p class="notice">Платежей пока нет.</p>');
  if(ed)h+='<div class="lgbar"><button type="button" class="primary" data-lg="add" data-sid="'+E(g.ids[0])+'">+ Платёж</button>'+(lg.length?'<button type="button" data-lg="mig" data-sid="'+E(g.ids[0])+'">Перенести платежи из этапов ('+lg.length+' на '+money(lg.reduce((s,x)=>s+x.v,0))+')</button>':'')+'</div>';
  return h+'</details></div>';
 }
@@ -128,10 +128,17 @@ function hideNear(box){
   if(f&&f.nodeType===3&&f.textContent.trim().indexOf('Ближайшая выплата')===0&&el.style.display!=='none')el.style.display='none';
  });
 }
+function summary(g,c){
+ const M=build(g,c),J=journal(c);
+ const sum=(a,f)=>r2(a.reduce((x,r)=>x+f(r),0));
+ const cost=r2((M.base||sum(M.reg,r=>r.cost))+sum(M.xs,r=>r.cost)),done=sum(M.all,r=>r.done);
+ const paid=r2(J.reduce((x,y)=>x+y.a,0));
+ return '<span>Стоимость <b>'+money(cost)+'</b></span><span>Выполнено <b>'+money(done)+'</b>'+(cost?' ('+Math.round(done/cost*100)+'%)':'')+'</span><span>Оплачено <b>'+money(paid)+'</b></span><span>'+balHtml(paid,done)+'</span><button type="button" class="primary" data-lg="open" data-sid="'+E(g.ids[0])+'">Учёт оплат</button>';
+}
 function decorate(){
  try{
   const cont=document.getElementById('content');
-  if(!cont||!state||typeof view==='undefined'||view!=='projects'||!projectId||L.pid!==projectId||!sumsOk()){if(cont)cont.querySelectorAll('.lg').forEach(x=>x.remove());return;}
+  if(!cont||!state||typeof view==='undefined'||view!=='projects'||!projectId||L.pid!==projectId||!sumsOk()){if(cont)cont.querySelectorAll('.lgs,.lg').forEach(x=>{if(x.classList.contains('lg'))x.remove();});return;}
   const bands=cont.querySelectorAll('.fzg[data-sid]');
   groupsNow().forEach(g=>{
    const c=contractFor(g);
@@ -141,17 +148,12 @@ function decorate(){
    if(!box)return;
    hideNear(box);
    if(!c)return;
-   const h=block(g,c);
-   let el=box.querySelector('.lg');
-   if(el&&el.__h===h)return;
-   const op=el?[...el.querySelectorAll('details')].map(d=>d.open):null;
-   if(el)el.remove();
-   const w=document.createElement('div');
-   w.innerHTML=h;
-   el=w.firstChild;el.__h=h;
-   if(op)[...el.querySelectorAll('details')].forEach((d,i)=>{if(op[i]!==undefined)d.open=op[i];});
-   const s=box.querySelector('.fzg-s');
-   if(s)s.after(el);else box.appendChild(el);
+   const h=summary(g,c);
+   let el=box.querySelector('.fzg-s');
+   if(el){el.className='lgs';el.__x=undefined;}
+   else el=box.querySelector('.lgs');
+   if(!el){el=document.createElement('div');el.className='lgs';box.appendChild(el);}
+   if(el.__h!==h){el.innerHTML=h;el.__h=h;}
   });
  }catch(e){}
 }
@@ -166,6 +168,12 @@ async function refresh(pid){
 }
 const ctxOf=sid=>{const g=groupsNow().find(z=>z.ids.indexOf(sid)>=0),c=g&&contractFor(g);return c?{g:g,c:c}:null;};
 const fields={discount:'',partner:'',payDate:'',deliveryDate:'',fileUrl:''};
+function openLedger(sid){
+ const cx=ctxOf(sid);
+ if(!cx){toast('Сначала заполните шапку подрядчика: кнопка «✎ Данные»');return;}
+ const s0=pdfSecs().find(z=>z.g.ids.indexOf(sid)>=0);
+ showForm('<h2>Учёт оплат: '+E((s0&&s0.title)||cx.c.name||'подрядчик')+'</h2>'+block(cx.g,cx.c),async()=>{try{$('dialog').close();}catch(e){}});
+}
 function payForm(sid,id){
  const cx=ctxOf(sid);
  if(!cx){toast('Сначала заполните шапку подрядчика: кнопка «✎ Данные»');return;}
@@ -188,11 +196,12 @@ function payForm(sid,id){
   }else await add(k,a);
   try{$('dialog').close();}catch(e){}
   await refresh(pid);
+  openLedger(sid);
  });
  const k=$('lg_k');
  if(k)k.addEventListener('change',()=>{const b=$('lg_sb');if(b)b.classList.toggle('hidden',k.value!=='s');});
 }
-async function delPay(id){
+async function delPay(id,sid){
  if(!confirm('Удалить платёж?'))return;
  const pid=projectId;
  try{
@@ -200,6 +209,7 @@ async function delPay(id){
   toast('Платёж удалён');
  }catch(e){toast('Не удалось удалить: '+msg(e));}
  await refresh(pid);
+ openLedger(sid);
 }
 async function migrate(sid){
  const pid=projectId;
@@ -222,18 +232,69 @@ async function migrate(sid){
  }
  toast(errs.length?('Перенесено '+n+' из '+it.length+'. Ошибки: '+errs.join('; ')):('Перенесено платежей: '+n));
  await refresh(pid);
+ openLedger(sid);
 }
 document.addEventListener('click',e=>{
  const b=e.target&&e.target.closest?e.target.closest('[data-lg]'):null;
  if(!b)return;
  e.stopImmediatePropagation();e.preventDefault();
- if(!canEdit()){toast('Платежи вносят руководитель и менеджер');return;}
  const a=b.dataset.lg;
- if(a==='add')payForm(b.dataset.sid,'');
+ if(a!=='open'&&!canEdit()){toast('Платежи вносят руководитель и менеджер');return;}
+ if(a==='open')openLedger(b.dataset.sid);
+ else if(a==='add')payForm(b.dataset.sid,'');
  else if(a==='edit'){const o=L.orders.find(z=>z.id===b.dataset.id);payForm(o?o.stageId&&(groupsNow().find(g=>{const c=contractFor(g);return c&&c.H.stageId===o.stageId;})||{ids:[]}).ids[0]:'',b.dataset.id);}
- else if(a==='del')delPay(b.dataset.id);
+ else if(a==='del')delPay(b.dataset.id,b.dataset.sid);
  else if(a==='mig')migrate(b.dataset.sid).catch(err=>toast('Не удалось перенести: '+msg(err)));
 },true);
+/* ---------- PDF: таблица этапов с процентом и новой финансовой частью ---------- */
+function pdfSecs(){
+ const bands=[...document.querySelectorAll('#content .fzg[data-sid]')];
+ return groupsNow().map((g,i)=>{
+  const c=contractFor(g),band=bands.find(b=>g.ids.indexOf(b.dataset.sid)>=0),bt=band&&band.querySelector('.fzg-h b');
+  return {i:i,g:g,c:c,title:((bt&&bt.textContent)||'').trim()||(c&&c.name)||g.roots[0].title};
+ });
+}
+const stText=t=>t.status==='Готово'?'Выполнен':(t.status||'В работе');
+function pdfTable(){
+ const tb=document.getElementById('pdf_tb');
+ if(!tb||tb.dataset.l4||!state||L.pid!==projectId)return;
+ const fin=!!document.querySelector('#pdfw [data-pp="fin"].on');
+ const per=(document.getElementById('pp_per')||{}).value||'all',y=today().slice(0,4);
+ const pr=per==='year'?[y+'-01-01',y+'-12-31']:(per==='custom'?[(document.getElementById('pp_from')||{}).value||'0000-01-01',(document.getElementById('pp_to')||{}).value||'9999-12-31']:['0000-01-01','9999-12-31']);
+ const off=new Set([...document.querySelectorAll('#pdfw [data-ppsec]')].filter(x=>!x.checked).map(x=>Number(x.dataset.ppsec)));
+ const secs=pdfSecs().filter(s=>!off.has(s.i));
+ const cols=fin?9:6,t0=today(),t1=plus(t0,30);
+ let h='',T={co:0,dn:0,pd:0},any=false;
+ secs.forEach(s=>{
+  const c=s.c,M=build(s.g,c),rows=M.all.filter(r=>String(r.t.end)>=pr[0]&&String(r.t.start)<=pr[1]);
+  if(!rows.length)return;
+  const parts=[];
+  if(c){if(c.company)parts.push('Подрядчик: '+E(c.company));if(c.j&&c.j.n)parts.push('Представитель: '+E(c.j.n));if(c.j&&c.j.p)parts.push(E(c.j.p));if(c.signed)parts.push('заключён '+ruD(c.signed));}
+  h+='<table style="margin-bottom:8px"><thead><tr class="g"><td colspan="'+cols+'">'+E(s.title)+(parts.length?'<small>'+parts.join(' · ')+'</small>':'')+'</td></tr><tr><th>№</th><th>Этап</th><th>Начало</th><th>Окончание</th><th>Статус</th><th class="r">Готовность</th>'+(fin?'<th>Тип</th><th class="r">Стоимость, ₽</th><th class="r">Выполнено, ₽</th>':'')+'</tr></thead><tbody>';
+  rows.forEach((r,i)=>{h+='<tr><td>'+(i+1)+'</td><td>'+E(r.t.title)+'</td><td>'+ruD(r.t.start)+'</td><td>'+ruD(r.t.end)+'</td><td>'+E(stText(r.t))+'</td><td class="r">'+Math.round(r.pct*100)+'%</td>'+(fin?'<td>'+(c?(r.x?'Доп. соглашение':'Договор'):'')+'</td><td class="r">'+(c&&r.cost?money(r.cost):'')+'</td><td class="r">'+(c&&r.cost?money(r.done):'')+'</td>':'')+'</tr>';});
+  h+='</tbody></table>';
+  if(fin&&c){
+   any=true;
+   const J=journal(c),sum=(a,f)=>r2(a.reduce((x,r)=>x+f(r),0));
+   const costC=M.base||sum(M.reg,r=>r.cost),costX=sum(M.xs,r=>r.cost),doneC=sum(M.reg,r=>r.done),doneX=sum(M.xs,r=>r.done);
+   const paidC=r2(J.filter(x=>x.j.k!=='x').reduce((a,x)=>a+x.a,0)),paidX=r2(J.filter(x=>x.j.k==='x').reduce((a,x)=>a+x.a,0));
+   T.co+=costC+costX;T.dn+=doneC+doneX;T.pd+=paidC+paidX;
+   const bal=(p,d)=>{const v=r2(p-d);return Math.abs(v)<0.5?'0':(v>0?'+'+money(v)+' переплата':'−'+money(-v)+' недоплата');};
+   const fr=(n,co,dn,pd,cl)=>'<tr'+(cl?' class="'+cl+'"':'')+'><td>'+n+'</td><td class="r">'+money(co)+'</td><td class="r">'+money(dn)+'</td><td class="r">'+money(pd)+'</td><td class="r">'+bal(pd,dn)+'</td><td class="r">'+money(r2(co-pd))+'</td></tr>';
+   h+='<table style="margin-bottom:8px"><thead><tr><th>Учёт оплат</th><th class="r">Стоимость, ₽</th><th class="r">Выполнено, ₽</th><th class="r">Оплачено, ₽</th><th class="r">Баланс, ₽</th><th class="r">Осталось оплатить, ₽</th></tr></thead><tbody>'+fr('Договор',costC,doneC,paidC)+(M.xs.length||paidX?fr('Доп. соглашения',costX,doneX,paidX):'')+fr('Итого',r2(costC+costX),r2(doneC+doneX),r2(paidC+paidX),'sb')+'</tbody></table>';
+   const up=M.all.filter(r=>r.cost>0&&r.pct<1&&r.t.start>=t0&&r.t.start<=t1),need=sum(up,r=>r.cost),over=Math.max(0,r2(paidC+paidX-doneC-doneX));
+   h+='<div style="margin:0 0 8px;font-size:11px">План оплат на 30 дней (до '+ruD(t1)+'): '+(up.length?'стартуют этапов '+up.length+' на '+money(need)+' ₽, переплата '+money(over)+' ₽, нужно внести '+money(Math.max(0,r2(need-over)))+' ₽.':'новых этапов не стартует.')+'</div>';
+   if(J.length)h+='<table style="margin-bottom:12px"><thead><tr><th>Дата платежа</th><th class="r">Сумма, ₽</th><th>Куда засчитан</th><th>Комментарий</th></tr></thead><tbody>'+J.map(x=>'<tr><td>'+ruD(x.j.d)+'</td><td class="r">'+money(x.a)+'</td><td>'+(x.j.k==='x'?'Доп. соглашение':'Договор')+'</td><td>'+E(x.j.c||'')+'</td></tr>').join('')+'</tbody></table>';
+  }
+ });
+ if(!h)h='<div class="sub">В выбранных настройках нет этапов.</div>';
+ else if(fin&&any&&secs.length>1)h+='<table><tbody><tr class="sb"><td>Всего по выбранным разделам</td><td class="r">Стоимость '+money(r2(T.co))+' ₽</td><td class="r">Выполнено '+money(r2(T.dn))+' ₽</td><td class="r">Оплачено '+money(r2(T.pd))+' ₽</td><td class="r">'+(r2(T.pd-T.dn)>=0?'Переплата ':'Недоплата ')+money(Math.abs(r2(T.pd-T.dn)))+' ₽</td></tr></tbody></table>';
+ tb.dataset.l4='1';
+ tb.innerHTML=h;
+ try{window.dispatchEvent(new Event('resize'));}catch(e){}
+}
+try{new MutationObserver(()=>{if(document.getElementById('pdfw'))pdfTable();}).observe(document.body,{childList:true,subtree:true});}catch(e){}
+
 const oR=render;
 render=function(){const r=oR.apply(this,arguments);kick();return r;};
 kick();
