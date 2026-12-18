@@ -9,7 +9,7 @@ if(!D||typeof state==='undefined'||typeof render==='undefined'||typeof showForm=
 window.LEDGER_ON=true;
 const E=esc,CT='@дог:',MN=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 const st=document.createElement('style');
-st.textContent='.lgs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;font-size:13px;padding:6px 12px;border-radius:8px;background:rgba(196,69,61,.08);margin:4px 0}.lgs button{min-height:30px;padding:0 12px}.fzx2 .fzx-fin,.fzx3,.fzd,#finbox .fz-sum{display:none!important}label:has(#xp_paid),.formgrid:has(#xp_pd),#xp_info{display:none!important}.lg{margin:8px 0;font-size:13px;line-height:1.5}.lgt{width:100%;border-collapse:collapse;margin:4px 0}.lgt th,.lgt td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.lgt th:first-child,.lgt td:first-child{text-align:left}.lgt th{font-size:11px;font-weight:600;text-transform:uppercase;color:var(--muted)}.lgt tr.t td{font-weight:700;border-top:2px solid var(--line)}.lgo{color:#b57f1d;font-weight:600}.lgu{color:#c4453d;font-weight:600}.lgz{color:var(--muted)}.lgf{margin:6px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}.lg details{margin:6px 0}.lg summary{cursor:pointer;font-weight:600}.lgj{display:grid;grid-template-columns:92px 120px 130px minmax(0,1fr) auto;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}.lgj button{min-height:28px;padding:0 8px}.lgbar{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.lgm{display:grid;grid-template-columns:minmax(0,1fr) 54px 110px 110px;gap:6px;padding:3px 0;border-bottom:1px solid var(--line)}.lgm span:nth-child(n+2){text-align:right}#lgw .lgin{flex:none;max-width:none;background:#fff;color:#202633;border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.35)}html[data-theme=dark] #lgw .lgin{background:#20242d;color:#edf0f7}#lgw .lgh{flex:none;display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}#lgw .lgh b{flex:1;font-size:16px;min-width:0;overflow-wrap:anywhere}#lgw .lgbd{flex:1 1 auto;min-height:0;overflow:auto;padding:6px 14px 16px;-webkit-overflow-scrolling:touch}.lgtw{overflow-x:auto}@media(max-width:760px){#lgw .lgbd{padding:4px 10px 20px}.lgt thead{display:none}.lgt,.lgt tbody{display:block}.lgt tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line)}.lgt tr.t{border-top:2px solid var(--line)}.lgt td{display:flex;justify-content:space-between;gap:6px;white-space:normal;border:0;padding:1px 0;text-align:right}.lgt td:first-child{grid-column:1/-1;font-weight:700;text-align:left}.lgt td[data-l]::before{content:attr(data-l);color:var(--muted);font-size:11px;text-align:left}.lgt tr.t td{border:0}.lgm{grid-template-columns:44px 1fr 1fr}.lgm span:first-child{grid-column:1/-1;font-weight:600}.lgm span:nth-child(n+2){text-align:right}.lgj{grid-template-columns:86px 1fr auto}.lgj span:nth-child(3),.lgj span:nth-child(4){grid-column:1/-1}.lgj span:nth-child(5){grid-column:3;grid-row:1}.lgj b{text-align:left}.lgbar button{flex:1 1 100%}.lgs{padding:6px 8px}}';
+st.textContent='.ldgs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;font-size:13px;padding:6px 12px;border-radius:8px;background:rgba(196,69,61,.08);margin:4px 0}.ldgs button{min-height:30px;padding:0 12px}.fzx2 .fzx-fin,.fzx3,.fzd,#finbox .fz-sum{display:none!important}label:has(#xp_paid),.formgrid:has(#xp_pd),#xp_info{display:none!important}.ldg{margin:8px 0;font-size:13px;line-height:1.5}.ldgt{width:100%;border-collapse:collapse;margin:4px 0}.ldgt th,.ldgt td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.ldgt th:first-child,.ldgt td:first-child{text-align:left}.ldgt th{font-size:11px;font-weight:600;text-transform:uppercase;color:var(--muted)}.ldgt tr.t td{font-weight:700;border-top:2px solid var(--line)}.ldgo{color:#b57f1d;font-weight:600}.ldgu{color:#c4453d;font-weight:600}.ldgz{color:var(--muted)}.ldgf{margin:6px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}.ldg details{margin:6px 0}.ldg summary{cursor:pointer;font-weight:600}.ldgj{display:grid;grid-template-columns:92px 120px 130px minmax(0,1fr) auto;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}.ldgj button{min-height:28px;padding:0 8px}.ldgbar{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.ldgm{display:grid;grid-template-columns:minmax(0,1fr) 54px 110px 110px;gap:6px;padding:3px 0;border-bottom:1px solid var(--line)}.ldgm span:nth-child(n+2){text-align:right}#lgw .ldg{width:100%!important;max-width:none!important;float:none!important;display:block!important;box-sizing:border-box}#lgw .ldgin{flex:none;max-width:none;background:#fff;color:#202633;border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.35)}html[data-theme=dark] #lgw .ldgin{background:#20242d;color:#edf0f7}#lgw .ldgh{flex:none;display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}#lgw .ldgh b{flex:1;font-size:16px;min-width:0;overflow-wrap:anywhere}#lgw .ldgbd{flex:1 1 auto;min-height:0;overflow:auto;padding:6px 14px 16px;-webkit-overflow-scrolling:touch}.ldgtw{overflow-x:auto}@media(max-width:760px){#lgw .ldgbd{padding:4px 10px 20px}.ldgt thead{display:none}.ldgt,.ldgt tbody{display:block}.ldgt tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line)}.ldgt tr.t{border-top:2px solid var(--line)}.ldgt td{display:flex;justify-content:space-between;gap:6px;white-space:normal;border:0;padding:1px 0;text-align:right}.ldgt td:first-child{grid-column:1/-1;font-weight:700;text-align:left}.ldgt td[data-l]::before{content:attr(data-l);color:var(--muted);font-size:11px;text-align:left}.ldgt tr.t td{border:0}.ldgm{grid-template-columns:44px 1fr 1fr}.ldgm span:first-child{grid-column:1/-1;font-weight:600}.ldgm span:nth-child(n+2){text-align:right}.ldgj{grid-template-columns:86px 1fr auto}.ldgj span:nth-child(3),.ldgj span:nth-child(4){grid-column:1/-1}.ldgj span:nth-child(5){grid-column:3;grid-row:1}.ldgj b{text-align:left}.ldgbar button{flex:1 1 100%}.ldgs{padding:6px 8px}}';
 document.head.appendChild(st);
 const num=v=>{const n=Number(String(v===null||v===undefined?'':v).split(' ').join('').split(',').join('.'));return isFinite(n)?n:0;};
 const norm=v=>{const t=String(v||'').split(' ').join('').split(',').join('.');return t===''?'':(isFinite(Number(t))?t:'');};
@@ -100,7 +100,7 @@ function legacy(M,c){
   return {r:r,v:v,d:j.pa||today(),x:r.x};
  });
 }
-const balHtml=(paid,done)=>{const d=r2(paid-done);if(Math.abs(d)<0.5)return '<span class="lgz">0 ₽</span>';return d>0?'<span class="lgo">+'+money(d)+' переплата (аванс)</span>':'<span class="lgu">−'+money(-d)+' недоплата</span>';};
+const balHtml=(paid,done)=>{const d=r2(paid-done);if(Math.abs(d)<0.5)return '<span class="ldgz">0 ₽</span>';return d>0?'<span class="ldgo">+'+money(d)+' переплата (аванс)</span>':'<span class="ldgu">−'+money(-d)+' недоплата</span>';};
 function block(g,c){
  const M=build(g,c),J=journal(c),ed=canEdit();
  const sum=(a,f)=>r2(a.reduce((s,r)=>s+f(r),0));
@@ -108,18 +108,18 @@ function block(g,c){
  const doneC=sum(M.reg,r=>r.done),doneX=sum(M.xs,r=>r.done);
  const paidC=r2(J.filter(x=>x.j.k!=='x').reduce((s,x)=>s+x.a,0)),paidX=r2(J.filter(x=>x.j.k==='x').reduce((s,x)=>s+x.a,0));
  const row=(n,co,dn,pd,cl)=>'<tr'+(cl?' class="'+cl+'"':'')+'><td>'+n+'</td><td data-l="Стоимость">'+money(co)+'</td><td data-l="Выполнено">'+money(dn)+(co?' ('+Math.round(dn/co*100)+'%)':'')+'</td><td data-l="Оплачено">'+money(pd)+'</td><td data-l="Баланс">'+balHtml(pd,dn)+'</td><td data-l="Осталось оплатить">'+money(r2(co-pd))+'</td></tr>';
- let h='<div class="lg"><div class="lgtw"><table class="lgt"><thead><tr><th></th><th>Стоимость</th><th>Выполнено</th><th>Оплачено</th><th>Баланс</th><th>Осталось оплатить</th></tr></thead><tbody>'+row('Договор',costC,doneC,paidC)+(M.xs.length||paidX?row('Доп. соглашения',costX,doneX,paidX):'')+row('Итого',r2(costC+costX),r2(doneC+doneX),r2(paidC+paidX),'t')+'</tbody></table></div>';
+ let h='<div class="ldg"><div class="ldgtw"><table class="ldgt"><thead><tr><th></th><th>Стоимость</th><th>Выполнено</th><th>Оплачено</th><th>Баланс</th><th>Осталось оплатить</th></tr></thead><tbody>'+row('Договор',costC,doneC,paidC)+(M.xs.length||paidX?row('Доп. соглашения',costX,doneX,paidX):'')+row('Итого',r2(costC+costX),r2(doneC+doneX),r2(paidC+paidX),'t')+'</tbody></table></div>';
  const t0=today(),t1=plus(t0,30),over=Math.max(0,r2(paidC+paidX-doneC-doneX));
  const up=M.all.filter(r=>r.cost>0&&r.pct<1&&r.t.start>=t0&&r.t.start<=t1).sort((a,b)=>cmp(a.t,b.t)),need=sum(up,r=>r.cost);
- h+='<div class="lgf"><b>План оплат на 30 дней (до '+ruD(t1)+'):</b> '+(up.length?'стартуют этапов: '+up.length+' на '+money(need)+'. Внесено сверх выполненного: '+money(over)+'. Нужно внести: <b>'+money(Math.max(0,r2(need-over)))+'</b>.<br><small>'+up.map(r=>E(r.t.title)+' — '+money(r.cost)+' (старт '+ruD(r.t.start)+')').join('; ')+'</small>':'новых этапов не стартует.')+'</div>';
+ h+='<div class="ldgf"><b>План оплат на 30 дней (до '+ruD(t1)+'):</b> '+(up.length?'стартуют этапов: '+up.length+' на '+money(need)+'. Внесено сверх выполненного: '+money(over)+'. Нужно внести: <b>'+money(Math.max(0,r2(need-over)))+'</b>.<br><small>'+up.map(r=>E(r.t.title)+' — '+money(r.cost)+' (старт '+ruD(r.t.start)+')').join('; ')+'</small>':'новых этапов не стартует.')+'</div>';
  const fut=M.all.filter(r=>r.cost>0&&r.pct<1&&r.t.start>=t0),mm=new Map();
  fut.forEach(r=>{const k=String(r.t.start).slice(0,7);mm.set(k,r2((mm.get(k)||0)+r.cost));});
  const ks=[...mm.keys()].sort().slice(0,6);
- if(ks.length)h+='<details><summary>План оплат по месяцам (по началу этапов)</summary>'+ks.map(k=>'<div class="lgm"><span>'+MN[Number(k.slice(5,7))-1]+' '+k.slice(0,4)+'</span><span></span><span></span><span>'+money(mm.get(k))+'</span></div>').join('')+'</details>';
- h+='<details><summary>Выполнение этапов</summary>'+M.all.filter(r=>r.cost>0).map(r=>'<div class="lgm"><span>'+(r.x?'Доп. ':'')+E(r.t.title)+'</span><span>'+Math.round(r.pct*100)+'%</span><span>'+money(r.cost)+'</span><span>'+money(r.done)+'</span></div>').join('')+'</details>';
+ if(ks.length)h+='<details><summary>План оплат по месяцам (по началу этапов)</summary>'+ks.map(k=>'<div class="ldgm"><span>'+MN[Number(k.slice(5,7))-1]+' '+k.slice(0,4)+'</span><span></span><span></span><span>'+money(mm.get(k))+'</span></div>').join('')+'</details>';
+ h+='<details><summary>Выполнение этапов</summary>'+M.all.filter(r=>r.cost>0).map(r=>'<div class="ldgm"><span>'+(r.x?'Доп. ':'')+E(r.t.title)+'</span><span>'+Math.round(r.pct*100)+'%</span><span>'+money(r.cost)+'</span><span>'+money(r.done)+'</span></div>').join('')+'</details>';
  const lg=legacy(M,c).filter(x=>!(x.r.q.j.mg));
- h+='<details open><summary>Платежи клиента ('+J.length+')</summary>'+(J.length?J.map(x=>'<div class="lgj"><span>'+ruD(x.j.d)+'</span><b>'+money(x.a)+'</b><span>'+(x.j.k==='x'?'Доп. соглашение':'Договор')+'</span><span>'+E(x.j.c||'')+'</span>'+(ed?'<span><button type="button" data-lg="edit" data-sid="'+E(g.ids[0])+'" data-id="'+E(x.o.id)+'" title="Изменить">✎</button> <button type="button" data-lg="del" data-sid="'+E(g.ids[0])+'" data-id="'+E(x.o.id)+'" title="Удалить">✕</button></span>':'<span></span>')+'</div>').join(''):'<p class="notice">Платежей пока нет.</p>');
- if(ed)h+='<div class="lgbar"><button type="button" class="primary" data-lg="add" data-sid="'+E(g.ids[0])+'">+ Платёж</button>'+(lg.length?'<button type="button" data-lg="mig" data-sid="'+E(g.ids[0])+'">Перенести платежи из этапов ('+lg.length+' на '+money(lg.reduce((s,x)=>s+x.v,0))+')</button>':'')+'</div>';
+ h+='<details open><summary>Платежи клиента ('+J.length+')</summary>'+(J.length?J.map(x=>'<div class="ldgj"><span>'+ruD(x.j.d)+'</span><b>'+money(x.a)+'</b><span>'+(x.j.k==='x'?'Доп. соглашение':'Договор')+'</span><span>'+E(x.j.c||'')+'</span>'+(ed?'<span><button type="button" data-lg="edit" data-sid="'+E(g.ids[0])+'" data-id="'+E(x.o.id)+'" title="Изменить">✎</button> <button type="button" data-lg="del" data-sid="'+E(g.ids[0])+'" data-id="'+E(x.o.id)+'" title="Удалить">✕</button></span>':'<span></span>')+'</div>').join(''):'<p class="notice">Платежей пока нет.</p>');
+ if(ed)h+='<div class="ldgbar"><button type="button" class="primary" data-lg="add" data-sid="'+E(g.ids[0])+'">+ Платёж</button>'+(lg.length?'<button type="button" data-lg="mig" data-sid="'+E(g.ids[0])+'">Перенести платежи из этапов ('+lg.length+' на '+money(lg.reduce((s,x)=>s+x.v,0))+')</button>':'')+'</div>';
  return h+'</details></div>';
 }
 function hideNear(box){
@@ -138,7 +138,7 @@ function summary(g,c){
 function decorate(){
  try{
   const cont=document.getElementById('content');
-  if(!cont||!state||typeof view==='undefined'||view!=='projects'||!projectId||L.pid!==projectId||!sumsOk()){if(cont)cont.querySelectorAll('.lgs,.lg').forEach(x=>{if(x.classList.contains('lg'))x.remove();});return;}
+  if(!cont||!state||typeof view==='undefined'||view!=='projects'||!projectId||L.pid!==projectId||!sumsOk()){if(cont)cont.querySelectorAll('.ldgs,.ldg').forEach(x=>{if(x.classList.contains('ldg'))x.remove();});return;}
   const bands=cont.querySelectorAll('.fzg[data-sid]');
   groupsNow().forEach(g=>{
    const c=contractFor(g);
@@ -150,9 +150,9 @@ function decorate(){
    if(!c)return;
    const h=summary(g,c);
    let el=box.querySelector('.fzg-s');
-   if(el){el.className='lgs';el.__x=undefined;}
-   else el=box.querySelector('.lgs');
-   if(!el){el=document.createElement('div');el.className='lgs';box.appendChild(el);}
+   if(el){el.className='ldgs';el.__x=undefined;}
+   else el=box.querySelector('.ldgs');
+   if(!el){el=document.createElement('div');el.className='ldgs';box.appendChild(el);}
    if(el.__h!==h){el.innerHTML=h;el.__h=h;}
   });
  }catch(e){}
@@ -170,7 +170,7 @@ const ctxOf=sid=>{const g=groupsNow().find(z=>z.ids.indexOf(sid)>=0),c=g&&contra
 const fields={discount:'',partner:'',payDate:'',deliveryDate:'',fileUrl:''};
 function closeLedger(){const w=document.getElementById('lgw');if(w)w.remove();}
 function fitLedger(){
- const w=document.getElementById('lgw'),i=w&&w.querySelector('.lgin');
+ const w=document.getElementById('lgw'),i=w&&w.querySelector('.ldgin');
  if(!i)return;
  const W=window.innerWidth,H=window.innerHeight,ph=W<=760;
  i.style.width=(ph?W:Math.min(1020,Math.round(W*0.98)))+'px';
@@ -184,11 +184,11 @@ function openLedger(sid){
  const s0=pdfSecs().find(z=>z.g.ids.indexOf(sid)>=0);
  let w=document.getElementById('lgw'),top=0;
  if(!w){w=document.createElement('div');w.id='lgw';document.body.appendChild(w);}
- else{const b=w.querySelector('.lgbd');if(b)top=b.scrollTop;}
+ else{const b=w.querySelector('.ldgbd');if(b)top=b.scrollTop;}
  w.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;margin:0;padding:0;box-sizing:border-box;z-index:2147483100;background:rgba(10,12,18,.55);display:flex;align-items:center;justify-content:center';
- w.innerHTML='<div class="lgin"><div class="lgh"><b>Учёт оплат: '+E((s0&&s0.title)||cx.c.name||'подрядчик')+'</b><button type="button" data-lg="close">Закрыть</button></div><div class="lgbd">'+block(cx.g,cx.c)+'</div></div>';
+ w.innerHTML='<div class="ldgin"><div class="ldgh"><b>Учёт оплат: '+E((s0&&s0.title)||cx.c.name||'подрядчик')+'</b><button type="button" data-lg="close">Закрыть</button></div><div class="ldgbd">'+block(cx.g,cx.c)+'</div></div>';
  fitLedger();
- const b2=w.querySelector('.lgbd');if(b2&&top)b2.scrollTop=top;
+ const b2=w.querySelector('.ldgbd');if(b2&&top)b2.scrollTop=top;
 }
 function payForm(sid,id){
  const cx=ctxOf(sid);
