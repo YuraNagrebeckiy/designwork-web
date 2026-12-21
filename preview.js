@@ -1,13 +1,16 @@
+
 'use strict';
-/* Быстрый просмотр файлов без скачивания (PDF, Word, Excel, CSV, текст, картинки) и экран «Назад» для сохранения в PDF.
-   1) Рядом с кнопкой «Скачать» в любом списке файлов появляется «Просмотр». Файл читается так же, как при скачивании, но открывается внутри приложения.
-   2) Окно PDF (window.open с пустой страницей) открывается внутри приложения с кнопкой «Назад» и кнопкой «Печать / PDF». */
+/* Быстрый просмотр файлов без скачивания (PDF, Word, Excel, CSV, текст, картинки) поверх окна и экран «Назад» для сохранения в PDF.
+   1) Просмотр открывается сразу поверх любого окна на весь экран (компьютер и телефон) с кнопками «Назад» и «Скачать».
+   2) Если файл лежит на Диске с общим доступом, просмотр открывается мгновенно: сначала облегчённая картинка первой страницы, затем встроенный просмотр Диска (PDF, Word .doc/.docx, Excel, PowerPoint, картинки). Скачивать файл для этого не нужно.
+   3) Остальные файлы читаются как раньше: PDF рисуется страницами в упрощённом качестве и только тем, что видно на экране, Word .docx, Excel, CSV, текст.
+   4) Окно PDF (window.open с пустой страницей) открывается внутри приложения с кнопкой «Назад» и кнопкой «Печать / PDF». */
 (function(){
 const D=window.DIO;
 if(!D||typeof document==='undefined')return;
 const E=typeof esc==='function'?esc:(s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
 const st=document.createElement('style');
-st.textContent='#pvx{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:0;border:0;background:var(--bg,#f6f3f2);color:var(--ink,#222);overflow:hidden}#pvx::backdrop{background:rgba(0,0,0,.45)}#pvx[open]{display:flex;flex-direction:column}.pvx-bar{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;border-bottom:1px solid var(--line,#ddd);background:var(--panel,#fff)}.pvx-bar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.pvx-bar button{min-height:38px;padding:4px 12px;border-radius:10px;white-space:nowrap}.pvx-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px 10px calc(env(safe-area-inset-bottom) + 16px)}.pvx-body img{display:block;max-width:100%;margin:0 auto}.pvx-body canvas{display:block;max-width:100%;height:auto;margin:0 auto 10px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.18)}.pvx-body iframe{width:100%;height:100%;min-height:70dvh;border:0;background:#fff}.pvx-doc{background:#fff;color:#111;border-radius:10px;padding:14px 16px;font-size:15px;line-height:1.55;overflow-wrap:anywhere}.pvx-doc img{max-width:100%}.pvx-doc table{border-collapse:collapse;max-width:100%}.pvx-doc td,.pvx-doc th{border:1px solid #bbb;padding:4px 6px;font-size:13px;vertical-align:top}.pvx-tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px}.pvx-tabs button{min-height:34px;padding:2px 12px;border-radius:999px;white-space:nowrap}.pvx-tabs button.on{background:var(--accent,#9b1c24);border-color:var(--accent,#9b1c24);color:#fff}.pvx-sheet{overflow:auto;background:#fff;border-radius:10px;padding:6px}.pvx-msg{padding:24px 8px;text-align:center;color:var(--muted,#777)}.pvx-pre{white-space:pre-wrap;margin:0;font:13px/1.5 ui-monospace,Menlo,monospace}.frow,.sf-row,.fzf-row{padding:10px 12px;border-radius:12px;gap:8px}.frow .fn,.sf-row .fn,.fzf-row .fn{flex:1 1 100%}.frow button,.frow .btnlike,.sf-row button,.sf-row a,.fzf-row button,.fzf-row a{flex:1 1 0;min-height:40px;justify-content:center;text-align:center}';
+st.textContent='#pvx{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:0;border:0;border-radius:0;background:var(--bg,#f6f3f2);color:var(--ink,#222);overflow:hidden;z-index:2147483600}#pvx::backdrop{background:rgba(0,0,0,.45)}#pvx[open]{display:flex;flex-direction:column}.pvx-bar{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;border-bottom:1px solid var(--line,#ddd);background:var(--panel-solid,#fff)}.pvx-bar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.pvx-bar button{min-height:38px;padding:4px 12px;border-radius:10px;white-space:nowrap}.pvx-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px 10px calc(env(safe-area-inset-bottom) + 16px)}.pvx-body img{display:block;max-width:100%;margin:0 auto}.pvx-body canvas{display:block;max-width:100%;margin:0 auto 10px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.18)}.pvx-body iframe{width:100%;height:100%;min-height:70dvh;border:0;background:#fff}.pvx-ph{position:absolute;left:0;right:0;top:0;bottom:0;background:#fff}.pvx-ph .th{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;background:#fff}.pvx-ph .th img{width:100%;margin:0;opacity:.85}.pvx-ph iframe{position:absolute;left:0;top:0;width:100%;height:100%;min-height:0;opacity:0;transition:opacity .25s}.pvx-ph iframe.on{opacity:1}.pvx-hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:13px;color:#555;pointer-events:none}.pvx-doc{background:#fff;color:#111;border-radius:10px;padding:14px 16px;font-size:15px;line-height:1.55;overflow-wrap:anywhere}.pvx-doc img{max-width:100%}.pvx-doc table{border-collapse:collapse;max-width:100%}.pvx-doc td,.pvx-doc th{border:1px solid #bbb;padding:4px 6px;font-size:13px;vertical-align:top}.pvx-tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px}.pvx-tabs button{min-height:34px;padding:2px 12px;border-radius:999px;white-space:nowrap}.pvx-tabs button.on{background:var(--accent,#9b1c24);border-color:var(--accent,#9b1c24);color:#fff}.pvx-sheet{overflow:auto;background:#fff;border-radius:10px;padding:6px}.pvx-msg{padding:24px 8px;text-align:center;color:var(--muted,#777)}.pvx-pre{white-space:pre-wrap;margin:0;font:13px/1.5 ui-monospace,Menlo,monospace}.frow,.sf-row,.fzf-row{padding:10px 12px;border-radius:12px;gap:8px}.frow .fn,.sf-row .fn,.fzf-row .fn{flex:1 1 100%}.frow button,.frow .btnlike,.sf-row button,.sf-row a,.fzf-row button,.fzf-row a{flex:1 1 0;min-height:40px;justify-content:center;text-align:center}';
 document.head.appendChild(st);
 const dlg=document.createElement('dialog');
 dlg.id='pvx';
@@ -19,6 +22,8 @@ const load=u=>libs[u]||(libs[u]=new Promise((ok,bad)=>{const s=document.createEl
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',PDFW='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',MAM='https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js',XLS='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 const extOf=n=>{const m=/\.([A-Za-z0-9]+)$/.exec(String(n||''));return m?m[1].toLowerCase():'';};
 const IMG=['jpg','jpeg','png','gif','webp','bmp','svg'],OK=['pdf','docx','xlsx','xls','csv','txt','md','json'].concat(IMG);
+const FM=new Map();
+const direct=m=>!!(m&&m.shared&&m.f&&D.okId&&D.okId(m.f.driveId));
 function shell(title,dl){
  dlg.innerHTML='<div class="pvx-bar"><button type="button" data-pvx="back">← Назад</button><b>'+E(title)+'</b>'+(dl?'<button type="button" data-pvx="dl">Скачать</button>':'')+'</div><div class="pvx-body" id="pvx_body"><p class="pvx-msg">Открываю…</p></div>';
  if(!dlg.open){try{dlg.showModal();}catch(e){dlg.setAttribute('open','');}}
@@ -36,7 +41,10 @@ dlg.addEventListener('click',e=>{
  const b=e.target.closest?e.target.closest('[data-pvx]'):null;
  if(!b)return;
  if(b.dataset.pvx==='back')closePv();
- else if(b.dataset.pvx==='dl'&&cur){D.saveBlob.__orig?D.saveBlob.__orig(cur.blob,cur.name):D.saveBlob(cur.blob,cur.name);}
+ else if(b.dataset.pvx==='dl'&&cur){
+  if(cur.drive)oOpen.call(D,D.dl(cur.drive));
+  else D.saveBlob.__orig?D.saveBlob.__orig(cur.blob,cur.name):D.saveBlob(cur.blob,cur.name);
+ }
  else if(b.dataset.pvx==='print'){const f=dlg.querySelector('iframe');try{f.contentWindow.focus();f.contentWindow.print();}catch(err){}}
  else if(b.dataset.pvx==='tab'){
   const i=Number(b.dataset.i);
@@ -44,6 +52,21 @@ dlg.addEventListener('click',e=>{
   dlg.querySelectorAll('.pvx-sheet').forEach((s,k)=>{s.style.display=k===i?'':'none';});
  }
 });
+/* Мгновенный просмотр файла с Диска: облегчённая картинка первой страницы, затем встроенный просмотр Диска */
+function openDrive(f){
+ const id=f.driveId,name=f.name||'Файл',mime=String(f.mime||''),ext=extOf(name);
+ cur={drive:id,name:name};
+ const body=shell(name,true);
+ if(mime.indexOf('image/')===0||IMG.indexOf(ext)>=0){
+  body.innerHTML='<img alt="" src="'+E(D.thumb(id,1600))+'">';
+  return;
+ }
+ body.style.position='relative';body.style.padding='0';
+ body.innerHTML='<div class="pvx-ph"><div class="th"><img alt="" src="'+E(D.thumb(id,900))+'"></div><iframe src="'+E(D.view(id))+'" allow="autoplay; fullscreen" title="'+E(name)+'"></iframe></div><p class="pvx-hint" id="pvx_hint">Загружаю полный просмотр…</p>';
+ const fr=body.querySelector('iframe'),th=body.querySelector('.th img');
+ fr.addEventListener('load',()=>{fr.classList.add('on');const h=document.getElementById('pvx_hint');if(h)h.remove();setTimeout(()=>{const t=body.querySelector('.th');if(t)t.remove();},400);});
+ th.addEventListener('error',()=>{const t=body.querySelector('.th');if(t)t.remove();});
+}
 async function showPdf(body,blob){
  try{
   await load(PDFJS);
@@ -51,13 +74,23 @@ async function showPdf(body,blob){
   lib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob(['importScripts("'+PDFW+'");'],{type:'text/javascript'}));
   const pdf=await lib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;
   body.innerHTML='';
-  const w=Math.max(280,body.clientWidth-20),dpr=Math.min(2,window.devicePixelRatio||1);
-  for(let i=1;i<=pdf.numPages;i++){
-   const pg=await pdf.getPage(i),v0=pg.getViewport({scale:1}),sc=w/v0.width,v=pg.getViewport({scale:sc*dpr});
-   const c=document.createElement('canvas');c.width=Math.floor(v.width);c.height=Math.floor(v.height);c.style.width=Math.floor(v.width/dpr)+'px';
-   body.appendChild(c);
-   await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;
-  }
+  const w=Math.max(280,Math.min(body.clientWidth-20,1000));
+  const p1=await pdf.getPage(1),v1=p1.getViewport({scale:1}),h1=Math.floor(v1.height*(w/v1.width));
+  const cs=[];
+  for(let i=1;i<=pdf.numPages;i++){const c=document.createElement('canvas');c.width=w;c.height=h1;c.style.width=w+'px';c.style.height=h1+'px';c.dataset.i=i;body.appendChild(c);cs.push(c);}
+  const rend=async c=>{
+   if(c.__d)return;c.__d=1;
+   try{
+    const pg=await pdf.getPage(Number(c.dataset.i)),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:w/v0.width});
+    c.width=Math.floor(v.width);c.height=Math.floor(v.height);c.style.width=c.width+'px';c.style.height=c.height+'px';
+    await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;
+    c.style.height='';
+   }catch(e){}
+  };
+  if('IntersectionObserver' in window){
+   const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){io.unobserve(en.target);rend(en.target);}}),{root:body,rootMargin:'900px 0px'});
+   cs.forEach(c=>io.observe(c));
+  }else{for(const c of cs)await rend(c);}
  }catch(e){
   const u=URL.createObjectURL(blob);urls.push(u);
   body.innerHTML='<iframe src="'+u+'" title="PDF"></iframe>';
@@ -102,7 +135,7 @@ async function show(blob,name){
 }
 async function showUrl(u,name){
  const m=/drive\.usercontent\.google\.com\/download\?id=([A-Za-z0-9_-]+)/.exec(u);
- if(m){const body=shell(name||'Файл',false);body.innerHTML='<iframe src="'+E(D.view?D.view(m[1]):('https://drive.google.com/file/d/'+m[1]+'/preview'))+'" allow="autoplay; fullscreen"></iframe>';return;}
+ if(m){openDrive({driveId:m[1],name:name||'Файл',mime:''});return;}
  const body=shell(name||'Файл',false);
  try{
   const r=await fetch(u);
@@ -130,6 +163,7 @@ D.saveBlob=saveHook;
 D.openUrl=function(u){if(active()){want=0;showUrl(u,'Файл');return;}return oOpen.apply(this,arguments);};
 D.fcall=async function(name,params){
  const r=await oF.apply(this,arguments);
+ if(name==='fileList'&&r&&r.files){try{r.files.forEach(f=>FM.set(f.id,{f:f,shared:!!r.shared}));}catch(e){}}
  if(name==='fileUrl'&&active()&&r&&r.href){want=0;showUrl(r.href,'Файл');return Object.assign({},r,{href:'javascript:void(0)'});}
  return r;
 };
@@ -143,21 +177,31 @@ function decorate(){
   if(!dl)return;
   if([].some.call(row.querySelectorAll('button'),b=>/Просмотр/.test(b.textContent)&&!b.classList.contains('pvb')))return;
   const nm=row.querySelector('.fn b'),ext=extOf(nm?nm.textContent:'');
-  if(OK.indexOf(ext)<0)return;
+  if(OK.indexOf(ext)<0&&!direct(FM.get(dl.dataset.fid)))return;
   const b=document.createElement('button');
   b.type='button';b.className='pvb';b.textContent='Просмотр';
   dl.before(b);
  });
 }
+/* собственные кнопки «Просмотр» (файлы задач, договоры и сметы): вместо встроенного окна открываем просмотр поверх */
+document.addEventListener('click',e=>{
+ const v=e.target.closest?e.target.closest('[data-fa="view"],[data-fza="view"]'):null;
+ if(!v)return;
+ const m=FM.get(v.dataset.fid);
+ if(!direct(m))return;
+ e.preventDefault();e.stopImmediatePropagation();
+ openDrive(m.f);
+},true);
 document.addEventListener('click',e=>{
  const b=e.target.closest?e.target.closest('.pvb'):null;
  if(!b)return;
  e.preventDefault();e.stopPropagation();
  const dl=b.parentElement.querySelector(DL);
  if(!dl)return;
+ const m=FM.get(dl.dataset.fid);
+ if(direct(m)){openDrive(m.f);return;}
  want=Date.now();
  dl.click();
- setTimeout(()=>{if(Date.now()-want>3000&&Date.now()-want<90000){}},3000);
 },true);
 let t=0;
 new MutationObserver(()=>{clearTimeout(t);t=setTimeout(decorate,60);}).observe(document.body,{childList:true,subtree:true});
