@@ -4,7 +4,8 @@
    1) Просмотр открывается сразу поверх любого окна на весь экран (компьютер и телефон) с кнопками «Назад» и «Скачать».
    2) Если файл лежит на Диске с общим доступом, просмотр открывается мгновенно: сначала облегчённая картинка первой страницы, затем встроенный просмотр Диска (PDF, Word .doc/.docx, Excel, PowerPoint, картинки). Скачивать файл для этого не нужно.
    3) Остальные файлы читаются как раньше: PDF рисуется страницами в упрощённом качестве и только тем, что видно на экране, Word .docx, Excel, CSV, текст.
-   4) Окно PDF (window.open с пустой страницей) открывается внутри приложения с кнопкой «Назад» и кнопкой «Печать / PDF». */
+   4) Старый Word (.doc, .rtf): если файл на Диске, открывается встроенным просмотром Диска (даже без общего доступа, если у вас есть доступ); иначе показывается приблизительный текст без оформления.
+   5) Окно PDF (window.open с пустой страницей) открывается внутри приложения с кнопкой «Назад» и кнопкой «Печать / PDF». */
 (function(){
 const D=window.DIO;
 if(!D||typeof document==='undefined')return;
@@ -21,8 +22,10 @@ const libs={};
 const load=u=>libs[u]||(libs[u]=new Promise((ok,bad)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>bad(Error('не загрузилась библиотека просмотра'));document.head.appendChild(s);}));
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',PDFW='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',MAM='https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js',XLS='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 const extOf=n=>{const m=/\.([A-Za-z0-9]+)$/.exec(String(n||''));return m?m[1].toLowerCase():'';};
-const IMG=['jpg','jpeg','png','gif','webp','bmp','svg'],OK=['pdf','docx','xlsx','xls','csv','txt','md','json'].concat(IMG);
+const IMG=['jpg','jpeg','png','gif','webp','bmp','svg'],OK=['pdf','doc','rtf','docx','xlsx','xls','csv','txt','md','json'].concat(IMG);
 const FM=new Map();
+const LEG=['doc','rtf','odt','ppt','pptx','odp'];
+const drv=m=>!!(m&&m.f&&D.okId&&D.okId(m.f.driveId));
 const direct=m=>!!(m&&m.shared&&m.f&&D.okId&&D.okId(m.f.driveId));
 function shell(title,dl){
  dlg.innerHTML='<div class="pvx-bar"><button type="button" data-pvx="back">← Назад</button><b>'+E(title)+'</b>'+(dl?'<button type="button" data-pvx="dl">Скачать</button>':'')+'</div><div class="pvx-body" id="pvx_body"><p class="pvx-msg">Открываю…</p></div>';
@@ -96,6 +99,45 @@ async function showPdf(body,blob){
   body.innerHTML='<iframe src="'+u+'" title="PDF"></iframe>';
  }
 }
+const dec1251=a=>new TextDecoder('windows-1251').decode(a);
+function docText(buf){
+ const out=[],letters=s=>(s.match(/[A-Za-z\u0410-\u044f\u0401\u0451]/g)||[]).length;
+ const good=(r,min,ratio)=>r.length>=min&&/\s/.test(r)&&letters(r)>r.length*ratio;
+ for(let st0=0;st0<2;st0++){
+  let run='';
+  const fl=()=>{if(good(run,12,0.5))out.push(run);run='';};
+  for(let i=st0;i+1<buf.length;i+=2){
+   const c=buf[i]|(buf[i+1]<<8);
+   if((c>=0x20&&c<0x7f)||(c>=0x400&&c<0x500)||c===0x0d||c===0x0a||c===0x09||c===0xa0||c===0xab||c===0xbb||c===0x2013||c===0x2014||c===0x2116||c===0x201c||c===0x201d||c===0x2022)run+=(c===0x0d?'\n':String.fromCharCode(c));
+   else fl();
+  }
+  fl();
+ }
+ let bytes=[];
+ const fl8=()=>{
+  if(bytes.length>=30){const r=dec1251(new Uint8Array(bytes)).replace(/\r/g,'\n');if(good(r,30,0.55)&&/[\u0410-\u044f]/.test(r))out.push(r);}
+  bytes=[];
+ };
+ for(let i=0;i<buf.length;i++){
+  const b=buf[i];
+  if((b>=0x20&&b<0x7f)||b>=0xc0||b===0xa8||b===0xb8||b===0x0d||b===0x09||b===0x96||b===0x97||b===0xab||b===0xbb||b===0xb9)bytes.push(b);
+  else fl8();
+ }
+ fl8();
+ const seen=new Set();
+ return out.filter(r=>{const k=r.slice(0,60);if(seen.has(k))return false;seen.add(k);return true;}).join('\n\n');
+}
+async function showDoc(body,blob,ext){
+ const buf=new Uint8Array(await blob.arrayBuffer());
+ let txt='';
+ if(ext==='rtf'){
+  const s0=dec1251(buf);
+  txt=s0.replace(/\{\\\*[^{}]*\}/g,'').replace(/\\par[d]?/g,'\n').replace(/\\'([0-9a-fA-F]{2})/g,(m,h)=>dec1251(new Uint8Array([parseInt(h,16)]))).replace(/\\u(-?\d+)\??/g,(m,n)=>String.fromCharCode(Number(n)<0?Number(n)+65536:Number(n))).replace(/\\[a-zA-Z]+-?\d* ?/g,'').replace(/[{}]/g,'');
+ }else txt=docText(buf);
+ txt=txt.trim();
+ if(txt.length<20){body.innerHTML='<p class="pvx-msg">Не удалось прочитать старый файл Word. Нажмите «Скачать».</p>';return;}
+ body.innerHTML='<p class="pvx-msg" style="padding:0 0 8px">Старый формат Word: показан приблизительный текст без оформления, таблиц и картинок. Полный вид даст кнопка «Скачать».</p><div class="pvx-doc"><pre class="pvx-pre">'+E(txt.slice(0,200000))+'</pre></div>';
+}
 async function showDocx(body,blob){
  await load(MAM);
  const r=await window.mammoth.convertToHtml({arrayBuffer:await blob.arrayBuffer()});
@@ -125,6 +167,7 @@ async function show(blob,name){
   if(ext==='pdf'||mime==='application/pdf')await showPdf(body,blob);
   else if(IMG.indexOf(ext)>=0||mime.indexOf('image/')===0){const u=URL.createObjectURL(blob);urls.push(u);body.innerHTML='<img alt="" src="'+u+'">';}
   else if(ext==='docx')await showDocx(body,blob);
+  else if(ext==='doc'||ext==='rtf')await showDoc(body,blob,ext);
   else if(ext==='xlsx'||ext==='xls')await showSheets(body,blob,false);
   else if(ext==='csv')await showSheets(body,blob,true);
   else if(ext==='txt'||ext==='md'||ext==='json'||mime.indexOf('text/')===0){const t=await blob.text();body.innerHTML='<div class="pvx-doc"><pre class="pvx-pre">'+E(t.slice(0,200000))+'</pre></div>';}
@@ -177,7 +220,8 @@ function decorate(){
   if(!dl)return;
   if([].some.call(row.querySelectorAll('button'),b=>/Просмотр/.test(b.textContent)&&!b.classList.contains('pvb')))return;
   const nm=row.querySelector('.fn b'),ext=extOf(nm?nm.textContent:'');
-  if(OK.indexOf(ext)<0&&!direct(FM.get(dl.dataset.fid)))return;
+  const m0=FM.get(dl.dataset.fid);
+  if(OK.indexOf(ext)<0&&!direct(m0)&&!(drv(m0)&&LEG.indexOf(ext)>=0))return;
   const b=document.createElement('button');
   b.type='button';b.className='pvb';b.textContent='Просмотр';
   dl.before(b);
@@ -199,7 +243,7 @@ document.addEventListener('click',e=>{
  const dl=b.parentElement.querySelector(DL);
  if(!dl)return;
  const m=FM.get(dl.dataset.fid);
- if(direct(m)){openDrive(m.f);return;}
+ if(direct(m)||(drv(m)&&LEG.indexOf(extOf(m.f.name))>=0)){openDrive(m.f);return;}
  want=Date.now();
  dl.click();
 },true);
