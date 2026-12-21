@@ -14,11 +14,12 @@ window.STUDIO_API = 'https://script.google.com/macros/s/AKfycbyS2UbVSa_ZYzQ5jf1Z
 // pdf3 (PDF СМР: непрозрачное окно, вёрстка для телефона, печать через новое окно),
 // gfit2 («Мои задачи»: неделя и месяц на всю ширину, подписи месяцев без наложений),
 // unlink (форма задачи: кнопки ✕ у связей и «Убрать все связи» в поле «Идёт после»),
-// payflow (выплаты: переплата/недоплата рядом с платежом в Ганте, зачёт в следующую позицию, вопрос в форме выплаты, строка «оплачено до позиции…», непрозрачная шапка подрядчика),
+// payflow (выплаты: переплата/недоплата рядом с платёжом в Ганте, зачёт в следующую позицию, вопрос в форме выплаты, строка «оплачено до позиции…», непрозрачная шапка подрядчика),
 // dsbase (доп. соглашения: связь с основным этапом и справочная сумма этапа по договору, строка «по договору + доп. = итого»),
 // plan3 (режим планирования: на весь экран, подзадачи пачкой, доп. соглашение в окне полосы),
 // multi (форма «Новая задача»: «+ Добавить задачу», несколько задач за раз с названием и датами),
-// ledger (учёт оплат подрядчика: журнал платежей клиента, баланс по договору и ДС, % выполнения этапов, план оплат вперёд).
+// ledger (учёт оплат подрядчика: журнал платежей клиента, баланс по договору и ДС, % выполнения этапов, план оплат вперёд),
+// smrgicon (галочка-значок «смета загружена» у этапа в Ганте).
 (function () {
   var root = document.documentElement;
   root.classList.add('booting');
@@ -33,7 +34,7 @@ window.STUDIO_API = 'https://script.google.com/macros/s/AKfycbyS2UbVSa_ZYzQ5jf1Z
   fix.rel = 'stylesheet';
   fix.href = 'supply2fix.css?v=' + Math.floor(Date.now() / 300000);
   document.head.appendChild(fix);
-  var files = ['features.js', 'members.js', 'touch.js', 'analyticsfit.js', 'work.js', 'plan.js', 'fire.js', 'cal.js', 'ins.js', 'obj.js', 'keep.js', 'web.js', 'drive.js', 'files.js', 'mood.js', 'board.js', 'moodfix.js', 'ganttadd.js', 'supply.js', 'supplycat.js', 'supplyfix.js', 'supplydates.js', 'supply2x.js', 'supplyfiles.js', 'personal.js', 'sections.js', 'overview.js', 'hier.js', 'mobile.js', 'ui.js', 'final.js', 'harden.js', 'dialog.js', 'branch.js', 'secfix.js', 'newobj.js', 'newobj2.js', 'newobj3.js', 'smr.js', 'tpls.js', 'team.js', 'tplfix.js', 'smrlog.js', 'ganttlink.js', 'pspace.js', 'objtag.js', 'donechk.js', 'autoplan.js', 'dayadd.js', 'carry.js', 'gyear.js', 'gyedit.js', 'gtools.js', 'palette.js', 'lib.js', 'queue.js', 'busy.js', 'busyfix.js', 'gfold.js', 'team2.js', 'roles2.js', 'guide.js', 'keepui.js', 'smrpatch.js', 'smrsec2.js', 'preview.js', 'extra.js', 'plan2.js', 'pdf2.js', 'pdf3.js', 'gfit2.js', 'unlink.js', 'payflow.js', 'dsbase.js', 'plan3.js', 'multi.js', 'ledger.js'];
+  var files = ['features.js', 'members.js', 'touch.js', 'analyticsfit.js', 'work.js', 'plan.js', 'fire.js', 'cal.js', 'ins.js', 'obj.js', 'keep.js', 'web.js', 'drive.js', 'files.js', 'mood.js', 'board.js', 'moodfix.js', 'ganttadd.js', 'supply.js', 'supplycat.js', 'supplyfix.js', 'supplydates.js', 'supply2x.js', 'supplyfiles.js', 'personal.js', 'sections.js', 'overview.js', 'hier.js', 'mobile.js', 'ui.js', 'final.js', 'harden.js', 'dialog.js', 'branch.js', 'secfix.js', 'newobj.js', 'newobj2.js', 'newobj3.js', 'smr.js', 'tpls.js', 'team.js', 'tplfix.js', 'smrlog.js', 'ganttlink.js', 'pspace.js', 'objtag.js', 'donechk.js', 'autoplan.js', 'dayadd.js', 'carry.js', 'gyear.js', 'gyedit.js', 'gtools.js', 'palette.js', 'lib.js', 'queue.js', 'busy.js', 'busyfix.js', 'gfold.js', 'team2.js', 'roles2.js', 'guide.js', 'keepui.js', 'smrpatch.js', 'smrsec2.js', 'preview.js', 'extra.js', 'plan2.js', 'pdf2.js', 'pdf3.js', 'gfit2.js', 'unlink.js', 'payflow.js', 'dsbase.js', 'plan3.js', 'multi.js', 'ledger.js', 'smrgicon.js'];
   var booting = true, pendingState = null, saved = null, finished = false;
   function finish() {
     if (finished) return;
