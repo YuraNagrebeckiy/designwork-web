@@ -4,8 +4,7 @@
    1) Просмотр открывается сразу поверх любого окна на весь экран (компьютер и телефон) с кнопками «Назад» и «Скачать».
    2) Если файл лежит на Диске с общим доступом, просмотр открывается мгновенно: сначала облегчённая картинка первой страницы, затем встроенный просмотр Диска (PDF, Word .doc/.docx, Excel, PowerPoint, картинки). Скачивать файл для этого не нужно.
    3) Остальные файлы читаются как раньше: PDF рисуется страницами в упрощённом качестве и только тем, что видно на экране, Word .docx, Excel, CSV, текст.
-   4) Старый Word (.doc, .rtf): если файл на Диске, открывается встроенным просмотром Диска (даже без общего доступа, если у вас есть доступ); иначе показывается приблизительный текст без оформления.
-   5) Окно PDF (window.open с пустой страницей) открывается внутри приложения с кнопкой «Назад» и кнопкой «Печать / PDF». */
+   4) Окно PDF (window.open с пустой страницей) открывается внутри приложения с кнопкой «Назад» и кнопкой «Печать / PDF». */
 (function(){
 const D=window.DIO;
 if(!D||typeof document==='undefined')return;
@@ -25,8 +24,8 @@ const extOf=n=>{const m=/\.([A-Za-z0-9]+)$/.exec(String(n||''));return m?m[1].to
 const IMG=['jpg','jpeg','png','gif','webp','bmp','svg'],OK=['pdf','doc','rtf','docx','xlsx','xls','csv','txt','md','json'].concat(IMG);
 const FM=new Map();
 const LEG=['doc','rtf','odt','ppt','pptx','odp'];
-const drv=m=>!!(m&&m.f&&D.okId&&D.okId(m.f.driveId));
-const direct=m=>!!(m&&m.shared&&m.f&&D.okId&&D.okId(m.f.driveId));
+const drv=m=>!!(m&&m.f&&!m.f.yd&&D.okId&&D.okId(m.f.driveId));
+const direct=m=>!!(m&&m.shared&&m.f&&!m.f.yd&&D.okId&&D.okId(m.f.driveId));
 function shell(title,dl){
  dlg.innerHTML='<div class="pvx-bar"><button type="button" data-pvx="back">← Назад</button><b>'+E(title)+'</b>'+(dl?'<button type="button" data-pvx="dl">Скачать</button>':'')+'</div><div class="pvx-body" id="pvx_body"><p class="pvx-msg">Открываю…</p></div>';
  if(!dlg.open){try{dlg.showModal();}catch(e){dlg.setAttribute('open','');}}
@@ -45,7 +44,8 @@ dlg.addEventListener('click',e=>{
  if(!b)return;
  if(b.dataset.pvx==='back')closePv();
  else if(b.dataset.pvx==='dl'&&cur){
-  if(cur.drive)oOpen.call(D,D.dl(cur.drive));
+  if(cur.url)oOpen.call(D,cur.url);
+  else if(cur.drive)oOpen.call(D,D.dl(cur.drive));
   else D.saveBlob.__orig?D.saveBlob.__orig(cur.blob,cur.name):D.saveBlob(cur.blob,cur.name);
  }
  else if(b.dataset.pvx==='print'){const f=dlg.querySelector('iframe');try{f.contentWindow.focus();f.contentWindow.print();}catch(err){}}
@@ -176,19 +176,27 @@ async function show(blob,name){
   body.innerHTML='<p class="pvx-msg">Не удалось открыть: '+E((e&&e.message)||String(e))+'. Нажмите «Скачать».</p>';
  }
 }
-async function showUrl(u,name){
+async function showUrl(u,name,meta){
  const m=/drive\.usercontent\.google\.com\/download\?id=([A-Za-z0-9_-]+)/.exec(u);
  if(m){openDrive({driveId:m[1],name:name||'Файл',mime:''});return;}
- const body=shell(name||'Файл',false);
- try{
-  const r=await fetch(u);
-  if(!r.ok)throw Error('HTTP '+r.status);
-  const b=await r.blob();
-  dlg.innerHTML='';
-  await show(b,name||'Файл');
- }catch(e){
-  body.innerHTML='<iframe src="https://docs.google.com/gview?embedded=1&url='+encodeURIComponent(u)+'"></iframe>';
+ const f=meta&&meta.f,nm=(f&&f.name)||name||'Файл';
+ shell(nm,true);
+ cur={url:u,name:nm};
+ const say=t=>{if(!cur||cur.url!==u)return;const e=document.getElementById('pvx_body');if(e)e.innerHTML='<p class="pvx-msg">'+E(t)+'</p>';};
+ let blob=null;
+ if(meta&&meta.taskId&&f){
+  say('Загрузка…');
+  try{blob=await D.fetchAll(meta.taskId,f.id,f.size,p=>say('Загрузка — '+p+'%'));}catch(e){blob=null;}
+  if(blob&&!blob.size)blob=null;
  }
+ if(!blob){
+  try{const r=await fetch(u);if(!r.ok)throw Error('HTTP '+r.status);blob=await r.blob();}catch(e){blob=null;}
+ }
+ if(!cur||cur.url!==u)return;
+ if(blob){await show(blob,nm);return;}
+ const b=document.getElementById('pvx_body');
+ if(b&&IMG.indexOf(extOf(nm))>=0)b.innerHTML='<img alt="" src="'+E(u)+'">';
+ else say('Не удалось открыть файл прямо в приложении. Нажмите «Скачать».');
 }
 function showHtml(html){
  dlg.innerHTML='<div class="pvx-bar"><button type="button" data-pvx="back">← Назад</button><b>Предпросмотр PDF</b><button type="button" class="primary" data-pvx="print">Печать / PDF</button></div><div class="pvx-body" style="padding:0"><iframe id="pvx_f"></iframe></div>';
@@ -207,10 +215,28 @@ D.openUrl=function(u){if(active()){want=0;showUrl(u,'Файл');return;}return o
 D.fcall=async function(name,params){
  const r=await oF.apply(this,arguments);
  if(name==='fileList'&&r&&r.files){try{r.files.forEach(f=>FM.set(f.id,{f:f,shared:!!r.shared}));}catch(e){}}
- if(name==='fileUrl'&&active()&&r&&r.href){want=0;showUrl(r.href,'Файл');return Object.assign({},r,{href:'javascript:void(0)'});}
+ if(name==='fileUrl'&&active()&&r&&r.href){want=0;showUrl(r.href,'Файл',{taskId:params&&params.taskId,f:(FM.get(params&&params.id)||{}).f});return Object.assign({},r,{href:'javascript:void(0)'});}
  return r;
 };
 
+function waitFeedback(stamp,name){
+ if(want!==stamp)return;
+ shell(name,false);
+ const t0=Date.now();
+ const iv=setInterval(()=>{
+  const b=document.getElementById('pvx_body');
+  if(!dlg.open||!b||cur||want!==stamp||Date.now()-t0>90000){
+   clearInterval(iv);
+   if(dlg.open&&b&&!cur&&want===stamp){want=0;b.innerHTML='<p class="pvx-msg">Файл не открылся. Нажмите «Назад» и попробуйте «Скачать».</p>';}
+   return;
+  }
+  const m=document.getElementById('message'),p=document.querySelector('#fl_state,#sf_state,#fzf_state');
+  let t='';
+  if(m&&!m.classList.contains('hidden')&&m.textContent.trim())t=m.textContent.trim();
+  else if(p&&p.textContent.trim())t=p.textContent.trim();
+  if(t)b.innerHTML='<p class="pvx-msg">'+E(t)+'</p>';
+ },700);
+}
 /* ---------- кнопка «Просмотр» в списках файлов ---------- */
 const DL='[data-fa="dl"],[data-sf="dl"],[data-fza="dl"]';
 function decorate(){
@@ -244,8 +270,11 @@ document.addEventListener('click',e=>{
  if(!dl)return;
  const m=FM.get(dl.dataset.fid);
  if(direct(m)||(drv(m)&&LEG.indexOf(extOf(m.f.name))>=0)){openDrive(m.f);return;}
- want=Date.now();
+ const stamp=Date.now();
+ want=stamp;
+ const nmEl=b.closest('.frow,.sf-row,.fzf-row'),nmB=nmEl&&nmEl.querySelector('.fn b');
  dl.click();
+ waitFeedback(stamp,nmB?nmB.textContent:'Файл');
 },true);
 let t=0;
 new MutationObserver(()=>{clearTimeout(t);t=setTimeout(decorate,60);}).observe(document.body,{childList:true,subtree:true});
