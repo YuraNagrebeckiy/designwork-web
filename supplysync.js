@@ -7,7 +7,7 @@
    Доставка остаётся без галочки, пока товар не получен. Поставили галочку: задача больше не двигается и не удаляется синхронизацией, дата остаётся фактической.
    Если доставка не отмечена и её дата уже прошла, система переносит её на сегодня; синхронизация этот перенос не откатывает.
    Поля «Ссылка на файл» (докупка) и «Ссылка на смету» (предложение) скрыты: файлы грузятся на Яндекс Диск.
-   Доставка докупки («Доставка <докупка> "<фирма>"»): дата доставки в докупке проставлена по факту, поэтому задача создаётся сразу с галочкой «Готово» и держит эту дату. */
+   Докупка: даты оплаты и доставки проставлены по факту, поэтому задачи «Закуп <докупка> "<фирма>"» и «Доставка <докупка> "<фирма>"» создаются сразу с галочкой «Готово» и держат эти даты. */
 (function(){
 if(typeof document==='undefined'||!window.DIO||typeof transport==='undefined'||typeof state==='undefined')return;
 const D=window.DIO,oF=D.fcall;
@@ -52,8 +52,10 @@ async function sync(pid){
   const ty=(d.types||[]).find(x=>String(x.title)==='@поз:'+i.id);
   if(ty){
    const sids=new Set((d.stages||[]).filter(x=>x.typeId===ty.id).map(x=>x.id));
-   (d.orders||[]).filter(o=>sids.has(o.stageId)&&String(o.title||'').charAt(0)!=='@'&&String(o.deliveryDate||'').slice(0,10)).forEach(o=>{
-    want.push({key:o.id+':a',title:'Доставка '+String(o.title).trim()+(co?' "'+co+'"':''),date:String(o.deliveryDate).slice(0,10),after:'',buy:true});
+   (d.orders||[]).filter(o=>sids.has(o.stageId)&&String(o.title||'').charAt(0)!=='@').forEach(o=>{
+    const nm=String(o.title).trim()+(co?' "'+co+'"':''),pd=String(o.payDate||'').slice(0,10),dd=String(o.deliveryDate||'').slice(0,10);
+    if(pd)want.push({key:o.id+':q',title:'Закуп '+nm,date:pd,after:'',buy:true});
+    if(dd)want.push({key:o.id+':a',title:'Доставка '+nm,date:dd,after:'',buy:true});
    });
   }
  });
