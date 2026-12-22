@@ -5,7 +5,8 @@
    При смене дат, фирмы или названия задачи обновляются; если выбор отменён, позицию удалили или дату стёрли, ненужные задачи удаляются. Задачи помечены в заметке служебной меткой «@пост:», по ней они находятся.
    Закуп создаётся сразу с галочкой «Готово» (дата оплаты поставлена, значит оплата произошла); если галочку снять, задача живёт по обычным правилам. Дата закупа всегда следует за датой оплаты.
    Доставка остаётся без галочки, пока товар не получен. Поставили галочку: задача больше не двигается и не удаляется синхронизацией, дата остаётся фактической.
-   Если доставка не отмечена и её дата уже прошла, система переносит её на сегодня; синхронизация этот перенос не откатывает. */
+   Если доставка не отмечена и её дата уже прошла, система переносит её на сегодня; синхронизация этот перенос не откатывает.
+   Доставка докупки («Доставка <докупка> "<фирма>"»): дата доставки в докупке проставлена по факту, поэтому задача создаётся сразу с галочкой «Готово» и держит эту дату. */
 (function(){
 if(typeof document==='undefined'||!window.DIO||typeof transport==='undefined'||typeof state==='undefined')return;
 const D=window.DIO,oF=D.fcall;
@@ -46,6 +47,13 @@ async function sync(pid){
   const pay=String(i.payDate||'').slice(0,10),del=String(i.deliveryDate||'').slice(0,10);
   if(pay)want.push({key:i.id+':b',title:'Закуп '+lab,date:pay,after:'',buy:true});
   if(del)want.push({key:i.id+':d',title:'Доставка '+lab,date:del,after:pay?i.id+':b':''});
+  const ty=(d.types||[]).find(x=>String(x.title)==='@поз:'+i.id);
+  if(ty){
+   const sids=new Set((d.stages||[]).filter(x=>x.typeId===ty.id).map(x=>x.id));
+   (d.orders||[]).filter(o=>sids.has(o.stageId)&&String(o.title||'').charAt(0)!=='@'&&String(o.deliveryDate||'').slice(0,10)).forEach(o=>{
+    want.push({key:o.id+':a',title:'Доставка '+String(o.title).trim()+(co?' "'+co+'"':''),date:String(o.deliveryDate).slice(0,10),after:'',buy:true});
+   });
+  }
  });
  let s=await srv('state',{});
  const mine=()=>s.tasks.filter(t=>t.projectId===pid);
@@ -120,7 +128,7 @@ async function sync(pid){
 }
 D.fcall=function(name,params){
  const r=oF.apply(this,arguments);
- if(name==='supplyDo'&&params&&params.projectId&&/item|choose|offer/i.test(String(params.op||''))){
+ if(name==='supplyDo'&&params&&params.projectId&&/item|choose|offer|order/i.test(String(params.op||''))){
   Promise.resolve(r).then(()=>schedule(params.projectId)).catch(()=>{});
  }
  return r;
