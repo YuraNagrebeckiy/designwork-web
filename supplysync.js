@@ -7,6 +7,7 @@
    Доставка остаётся без галочки, пока товар не получен. Поставили галочку: задача больше не двигается и не удаляется синхронизацией, дата остаётся фактической.
    Если доставка не отмечена и её дата уже прошла, система переносит её на сегодня; синхронизация этот перенос не откатывает.
    Поля «Ссылка на файл» (докупка) и «Ссылка на смету» (предложение) скрыты: файлы грузятся на Яндекс Диск.
+   Синхронизация запускается и при открытии раздела «Комплектация» (не чаще раза в минуту), поэтому задачи появляются даже без правок.
    Докупка: даты оплаты и доставки проставлены по факту, поэтому задачи «Закуп <докупка> "<фирма>"» и «Доставка <докупка> "<фирма>"» создаются сразу с галочкой «Готово» и держат эти даты. */
 (function(){
 if(typeof document==='undefined'||!window.DIO||typeof transport==='undefined'||typeof state==='undefined')return;
@@ -130,8 +131,13 @@ async function sync(pid){
  }
  return res;
 }
+const lastOpen={};
 D.fcall=function(name,params){
  const r=oF.apply(this,arguments);
+ if(name==='supplyGet'&&params&&params.projectId&&Date.now()-(lastOpen[params.projectId]||0)>60000){
+  lastOpen[params.projectId]=Date.now();
+  Promise.resolve(r).then(()=>schedule(params.projectId)).catch(()=>{});
+ }
  if(name==='supplyDo'&&params&&params.projectId&&/item|choose|offer|order/i.test(String(params.op||''))){
   Promise.resolve(r).then(()=>schedule(params.projectId)).catch(()=>{});
  }
